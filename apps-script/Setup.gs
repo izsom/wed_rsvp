@@ -1,0 +1,167 @@
+/**
+ * Sheet menu, one-time setup, tokens, test send, daily trigger, status.
+ */
+
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('RSVP')
+    .addItem('1. Munkalapok létrehozása', 'setupSheets')
+    .addItem('2. Tokenek generálása', 'generateTokens')
+    .addItem('3. Teszt email magamnak', 'testSend')
+    .addSeparator()
+    .addItem('Save-the-date kiküldése (következő adag)', 'menuSendBatch')
+    .addItem('Napi automatikus küldés bekapcsolása', 'enableDailyTrigger')
+    .addItem('Napi automatikus küldés kikapcsolása', 'menuDisableDailyTrigger')
+    .addSeparator()
+    .addItem('Állapot / kvóta', 'showStatus')
+    .addToUi();
+}
+
+/** Creates the three tabs with headers and example values. Never overwrites existing tabs. */
+function setupSheets() {
+  const ss = SpreadsheetApp.getActive();
+  ss.setSpreadsheetTimeZone(Session.getScriptTimeZone());
+  const created = [];
+
+  if (!ss.getSheetByName(SHEETS.GUESTS)) {
+    const sheet = ss.insertSheet(SHEETS.GUESTS);
+    sheet.getRange(1, 1, 1, GUEST_HEADERS.length).setValues([GUEST_HEADERS]).setFontWeight('bold');
+    sheet.getRange(2, 2, 1, 2).setValues([['Teszt Elek', Session.getEffectiveUser().getEmail()]]);
+    sheet.setFrozenRows(1);
+    const answerCol = GUEST_HEADERS.indexOf(COL.ANSWER) + 1;
+    sheet.getRange(2, answerCol, sheet.getMaxRows() - 1, 1).setDataValidation(
+      SpreadsheetApp.newDataValidation()
+        .requireValueInList(Object.values(ANSWERS), true)
+        .setAllowInvalid(false)
+        .build()
+    );
+    [COL.STD_SENT, COL.ANSWERED_AT, COL.CONFIRM_SENT].forEach((h) => {
+      sheet.getRange(2, GUEST_HEADERS.indexOf(h) + 1, sheet.getMaxRows() - 1, 1)
+        .setNumberFormat('yyyy-mm-dd hh:mm');
+    });
+    created.push(SHEETS.GUESTS);
+  }
+
+  if (!ss.getSheetByName(SHEETS.CONFIG)) {
+    const sheet = ss.insertSheet(SHEETS.CONFIG);
+    const rows = [
+      ['Kulcs', 'Érték', 'Leírás'],
+      ['EVENT_TITLE', 'Online Évzáró 2027', 'Az esemény neve'],
+      ['EVENT_START', new Date(2027, 0, 20, 18, 0), 'Kezdés (dátum + idő)'],
+      ['EVENT_END', new Date(2027, 0, 20, 20, 0), 'Befejezés (dátum + idő)'],
+      ['TIMEZONE', 'Europe/Vienna', 'Az esemény időzónája'],
+      ['EVENT_DESCRIPTION', 'Szeretettel meghívunk online eseményünkre. A részleteket hamarosan küldjük!', 'Rövid leírás (több sor is lehet)'],
+      ['RSVP_DEADLINE', new Date(2026, 11, 15), 'Visszajelzési határidő (üresen hagyható)'],
+      ['RSVP_BASE_URL', 'https://FELHASZNALONEV.github.io/own_rsvp/', 'A GitHub Pages oldal címe'],
+      ['SENDER_NAME', 'A szervezők', 'Feladó neve az e-mailekben'],
+      ['REPLY_TO', '', 'Válaszcím (üresen hagyva: a saját Gmail címed)'],
+      ['DAILY_LIMIT', 80, 'Max. save-the-date e-mail futtatásonként'],
+      ['CONFIRMATION_RESERVE', 15, 'Napi kvótából visszatartott e-mailek a visszaigazolásokhoz'],
+    ];
+    sheet.getRange(1, 1, rows.length, 3).setValues(rows);
+    sheet.getRange(1, 1, 1, 3).setFontWeight('bold');
+    sheet.getRange('B3:B4').setNumberFormat('yyyy-mm-dd hh:mm');
+    sheet.getRange('B7').setNumberFormat('yyyy-mm-dd');
+    sheet.setFrozenRows(1);
+    sheet.autoResizeColumns(1, 3);
+    created.push(SHEETS.CONFIG);
+  }
+
+  if (!ss.getSheetByName(SHEETS.LOG)) {
+    const sheet = ss.insertSheet(SHEETS.LOG);
+    sheet.getRange(1, 1, 1, 4).setValues([['Időpont', 'Művelet', 'Token', 'Részletek']]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+    created.push(SHEETS.LOG);
+  }
+
+  SpreadsheetApp.getUi().alert(created.length
+    ? `Létrehozva: ${created.join(', ')}. Töltsd ki a Beállítások lapot!`
+    : 'Minden munkalap már létezik – nem változott semmi.');
+}
+
+/** Fills empty Token cells (rows that have a name or email) with unique random tokens. */
+function generateTokens() {
+  const { sheet, values, idx } = readGuests_();
+  const existing = new Set(values.slice(1).map((r) => String(r[idx[COL.TOKEN]]).trim()).filter(Boolean));
+  let count = 0;
+
+  for (let i = 1; i < values.length; i++) {
+    const guest = guestFromRow_(sheet, idx, values, i);
+    if (guest.token || (!guest.name && !guest.email)) continue;
+    let token;
+    do {
+      token = Utilities.getUuid().replace(/-/g, '').slice(0, 16);
+    } while (existing.has(token));
+    existing.add(token);
+    guest.set(COL.TOKEN, token);
+    count++;
+  }
+  SpreadsheetApp.getUi().alert(`${count} új token generálva.`);
+}
+
+/** Sends the save-the-date for the first guest with a token to your own address (row is not marked as sent). */
+function testSend() {
+  const ui = SpreadsheetApp.getUi();
+  const { sheet, values, idx } = readGuests_();
+  let guest = null;
+  for (let i = 1; i < values.length && !guest; i++) {
+    const g = guestFromRow_(sheet, idx, values, i);
+    if (g.token) guest = g;
+  }
+  if (!guest) {
+    ui.alert('Nincs tokennel rendelkező vendég. Futtasd előbb: Tokenek generálása.');
+    return;
+  }
+  const me = Session.getEffectiveUser().getEmail();
+  const cfg = getConfig_();
+  sendSaveTheDateEmail_(cfg, guest, me, buildIcs_(cfg));
+  ui.alert(`Teszt e-mail elküldve ide: ${me}\n(${guest.name} linkjével: ${rsvpLink_(cfg, guest.token)})`);
+}
+
+function menuSendBatch() {
+  const r = sendSaveTheDates();
+  SpreadsheetApp.getUi().alert(
+    `Elküldve: ${r.sent}\nHiba: ${r.failed}\nVárakozik (kvóta miatt): ${r.pending}\nKihagyva (hiányzó token/e-mail): ${r.skipped}`
+  );
+}
+
+/** Runs sendSaveTheDates() every day around 9:00 until everyone is sent (then removes itself). */
+function enableDailyTrigger() {
+  disableDailyTrigger_();
+  ScriptApp.newTrigger('sendSaveTheDates').timeBased().everyDays(1).atHour(9).create();
+  SpreadsheetApp.getUi().alert('Napi automatikus küldés bekapcsolva (kb. 9:00). Ha mindenki megkapta, magától kikapcsol.');
+}
+
+function menuDisableDailyTrigger() {
+  const removed = disableDailyTrigger_();
+  SpreadsheetApp.getUi().alert(removed ? 'Napi küldés kikapcsolva.' : 'Nem volt bekapcsolva.');
+}
+
+function disableDailyTrigger_() {
+  let removed = 0;
+  ScriptApp.getProjectTriggers()
+    .filter((t) => t.getHandlerFunction() === 'sendSaveTheDates')
+    .forEach((t) => { ScriptApp.deleteTrigger(t); removed++; });
+  return removed;
+}
+
+function showStatus() {
+  const { sheet, values, idx } = readGuests_();
+  const s = { total: 0, sent: 0, notSent: 0, yes: 0, no: 0, maybe: 0, none: 0 };
+  for (let i = 1; i < values.length; i++) {
+    const g = guestFromRow_(sheet, idx, values, i);
+    if (!g.email && !g.name) continue;
+    s.total++;
+    g.stdSent ? s.sent++ : s.notSent++;
+    const key = answerKey_(g.answer);
+    key ? s[key]++ : s.none++;
+  }
+  const triggerOn = ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === 'sendSaveTheDates');
+  SpreadsheetApp.getUi().alert([
+    `Vendégek: ${s.total}`,
+    `Save-the-date elküldve: ${s.sent} | még nem: ${s.notSent}`,
+    `Igen: ${s.yes} | Talán: ${s.maybe} | Nem: ${s.no} | Nincs válasz: ${s.none}`,
+    `Mai hátralévő e-mail kvóta: ${MailApp.getRemainingDailyQuota()}`,
+    `Napi automatikus küldés: ${triggerOn ? 'BE' : 'KI'}`,
+  ].join('\n'));
+}

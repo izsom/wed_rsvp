@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Visszajelzés – Save the Date</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="card">
+    <header class="event">
+      <p class="eyebrow">Save the Date</p>
+      <h1 id="event-title">Online esemény</h1>
+      <p id="event-date" class="event-date" hidden></p>
+      <p class="event-kind">Online esemény</p>
+      <p id="event-description" class="event-description" hidden></p>
+    </header>
+
+    <section id="state-loading" class="state" aria-live="polite">
+      <p class="muted">Betöltés…</p>
+    </section>
+
+    <section id="state-invalid" class="state" hidden>
+      <h2>Nem találjuk a meghívódat</h2>
+      <p>Ez az oldal csak a személyes meghívó linkjével működik. Kérjük, nyisd meg a linket közvetlenül az e-mailből.</p>
+      <p class="muted">Kérdés esetén írj nekünk: <span class="contact"></span></p>
+    </section>
+
+    <section id="state-closed" class="state" hidden>
+      <h2>A visszajelzési határidő lejárt</h2>
+      <p>Ha mégis szeretnél részt venni vagy módosítanád a válaszod, írj nekünk: <span class="contact"></span></p>
+    </section>
+
+    <form id="rsvp-form" class="state" hidden novalidate>
+      <h2 id="greeting">Kedves Vendégünk!</h2>
+      <p id="previous-answer" class="notice" hidden></p>
+
+      <fieldset>
+        <legend>Részt veszel?</legend>
+        <div class="choices">
+          <label class="choice">
+            <input type="radio" name="answer" value="yes">
+            <span>Igen, ott leszek</span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="answer" value="maybe">
+            <span>Talán</span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="answer" value="no">
+            <span>Sajnos nem</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <label for="comment" class="field-label">Megjegyzés vagy kérdés <span class="muted">(nem kötelező)</span></label>
+      <textarea id="comment" name="comment" rows="4" maxlength="1000"></textarea>
+
+      <!-- Honeypot: hidden from humans, bots fill it in. -->
+      <div class="hp" aria-hidden="true">
+        <label for="website">Weboldal</label>
+        <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+
+      <p id="form-error" class="error" role="alert" hidden></p>
+      <button type="submit" id="submit-btn">Visszajelzés küldése</button>
+      <p id="deadline" class="muted small" hidden></p>
+    </form>
+
+    <section id="state-success" class="state" hidden>
+      <h2>Köszönjük!</h2>
+      <p id="success-message"></p>
+      <p class="muted small">Visszaigazolást küldtünk e-mailben.</p>
+      <button type="button" id="change-btn" class="secondary">Válasz módosítása</button>
+    </section>
+
+    <section id="state-error" class="state" hidden>
+      <h2>Hoppá, valami hiba történt</h2>
+      <p id="error-message">Nem sikerült kapcsolódni. Kérjük, próbáld újra néhány perc múlva.</p>
+      <button type="button" id="retry-btn">Újrapróbálom</button>
+    </section>
+
+    <footer class="privacy">
+      <strong>Adatvédelem:</strong> a megadott adatokat (név, e-mail-cím, válasz, megjegyzés) kizárólag az esemény
+      szervezéséhez használjuk, egy Google-táblázatban tároljuk, és az esemény után töröljük.
+      Törlési kérelem vagy kérdés: <span class="contact"></span>
+    </footer>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
