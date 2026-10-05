@@ -60,6 +60,8 @@ h2 { margin: 0 0 12px; font-size: 1.25rem; }
 .event-date { margin: 0; font-size: 1.05rem; }
 .event-kind { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
 .event-description { margin: 16px 0 0; white-space: pre-line; }
+.info-link { margin: 16px 0 0; font-size: 0.95rem; }
+a { color: var(--accent); }
 
 .muted { color: var(--muted); }
 .small { font-size: 0.875rem; }
@@ -89,7 +91,7 @@ legend { font-weight: 600; margin-bottom: 10px; }
 .choice input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
 
 .field-label { display: block; font-weight: 600; margin-bottom: 6px; }
-textarea {
+textarea, select, input[type="text"], input[type="number"] {
   width: 100%;
   padding: 12px;
   border: 2px solid var(--border);
@@ -99,7 +101,10 @@ textarea {
   font: inherit;
   resize: vertical;
 }
-textarea:focus, .choice:focus-within { outline: none; border-color: var(--accent); }
+select, input[type="text"], input[type="number"] { margin-bottom: 20px; }
+select { cursor: pointer; }
+select option { background: var(--card); }
+textarea:focus, select:focus, input:focus, .choice:focus-within { outline: none; border-color: var(--accent); }
 
 button {
   display: block;
@@ -140,3 +145,14 @@ button.secondary { background: transparent; color: var(--accent); }
   body { padding: 16px 12px; }
   .card { padding: 28px 20px 22px; }
 }
+
+/* Info page */
+.info section { margin-bottom: 28px; }
+.info section.notice { padding: 16px 18px; }
+.info p { margin: 0 0 8px; }
+.schedule { list-style: none; margin: 0; padding: 0; }
+.schedule li { padding: 6px 0; border-bottom: 1px solid var(--border); }
+.schedule span { display: inline-block; min-width: 4.5em; font-weight: 600; color: var(--accent); }
+details { padding: 10px 0; border-bottom: 1px solid var(--border); }
+summary { font-weight: 600; cursor: pointer; }
+details p { margin: 8px 0 0; }

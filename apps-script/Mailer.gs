@@ -9,7 +9,7 @@ const HU_MONTHS = ['január', 'február', 'március', 'április', 'május', 'jú
 const HU_WEEKDAYS = ['hétfő', 'kedd', 'szerda', 'csütörtök', 'péntek', 'szombat', 'vasárnap'];
 
 const ANSWER_MESSAGES = {
-  yes: 'Nagyon örülünk, hogy ott leszel! A csatlakozási linket az esemény előtt e-mailben küldjük.',
+  yes: 'Nagyon örülünk, hogy velünk ünnepelsz! Minden tudnivalót megtalálsz az esküvő oldalán.',
   maybe: 'Köszönjük a visszajelzést! Ha eldöntötted, az alábbi linken bármikor frissítheted a válaszod.',
   no: 'Sajnáljuk, hogy nem tudsz részt venni. Ha mégis változna a helyzet, az alábbi linken módosíthatod a válaszod.',
 };
@@ -62,23 +62,26 @@ function sendSaveTheDateEmail_(cfg, guest, to, ics) {
   const link = rsvpLink_(cfg, guest.token);
   const name = guest.name || 'Vendégünk';
 
+  const infoLink = infoLink_(cfg);
   const htmlBody = renderTemplate_('SaveTheDate', {
-    name, ev, link, gcalLink: gcalLink_(ev, link),
+    name, ev, link, infoLink, gcalLink: gcalLink_(ev, link),
   });
   const body = [
     `Kedves ${name}!`,
     '',
     `SAVE THE DATE: ${ev.title}`,
     ev.dateText,
-    'Online esemény',
+    ev.location,
     '',
     ev.descriptionText,
     '',
-    'Kérjük, jelezd vissza, hogy részt tudsz-e venni:',
+    'Kérjük, jelezd vissza, hogy velünk ünnepelsz-e:',
     link,
     ev.deadlineText ? `Visszajelzési határidő: ${ev.deadlineText}` : '',
     '',
-    'A naptárbejegyzést csatoltuk (.ics). A csatlakozási linket az esemény előtt küldjük.',
+    `Program, helyszín és minden tudnivaló: ${infoLink}`,
+    '',
+    'A naptárbejegyzést csatoltuk (.ics).',
   ].join('\n');
 
   sendMail_(cfg, {
@@ -90,24 +93,32 @@ function sendSaveTheDateEmail_(cfg, guest, to, ics) {
   });
 }
 
-function sendConfirmationEmail_(cfg, guest, answerKey, comment) {
+function sendConfirmationEmail_(cfg, guest, answerKey, comment, questions) {
   const ev = eventView_(cfg);
   const link = rsvpLink_(cfg, guest.token);
   const name = guest.name || 'Vendégünk';
   const answerLabel = ANSWERS[answerKey];
   const message = ANSWER_MESSAGES[answerKey];
+  const infoLink = infoLink_(cfg);
+  // Question columns are labelled by their header without the prefix, e.g. "Q_Étkezés" → "Étkezés".
+  const answers = Object.keys(questions)
+    .map((col) => ({ label: col.slice(QUESTION_PREFIX.length), value: questions[col].replace(/^'/, '') }))
+    .filter((a) => a.value);
 
   const htmlBody = renderTemplate_('Confirmation', {
-    name, ev, link, answerLabel, message, comment: comment.replace(/^'/, ''),
+    name, ev, link, infoLink, answerLabel, answers, message, comment: comment.replace(/^'/, ''),
   });
   const body = [
     `Kedves ${name}!`,
     '',
-    `Köszönjük a visszajelzést a(z) „${ev.title}” eseményre (${ev.dateText}).`,
+    `Köszönjük a visszajelzésed! ${ev.title}, ${ev.dateText}`,
     `Válaszod: ${answerLabel}`,
+    ...answers.map((a) => `${a.label}: ${a.value}`),
     '',
     message,
     link,
+    '',
+    `Program, helyszín és minden tudnivaló: ${infoLink}`,
   ].join('\n');
 
   sendMail_(cfg, {
@@ -138,6 +149,12 @@ function rsvpLink_(cfg, token) {
   return `${base}${base.includes('?') ? '&' : '?'}t=${encodeURIComponent(token)}`;
 }
 
+/** The info page lives next to the RSVP page: …/own_rsvp/ → …/own_rsvp/info.html */
+function infoLink_(cfg) {
+  const base = rsvpLink_(cfg, '').split('?')[0].replace(/[^/]*\.html$/, '');
+  return `${base.replace(/\/?$/, '/')}info.html`;
+}
+
 // ---------------------------------------------------------------------------
 // Event formatting
 // ---------------------------------------------------------------------------
@@ -159,7 +176,8 @@ function eventView_(cfg) {
   const deadline = toDate_(cfg.RSVP_DEADLINE);
 
   return {
-    title: String(cfg.EVENT_TITLE || 'Online esemény').trim(),
+    title: String(cfg.EVENT_TITLE || 'Esküvő').trim(),
+    location: String(cfg.EVENT_LOCATION || '').trim(),
     start,
     end,
     tz,
@@ -200,7 +218,7 @@ function gcalLink_(ev, rsvpLink) {
     text: ev.title,
     dates: `${utcStamp_(ev.start)}/${utcStamp_(ev.end)}`,
     details: `${ev.descriptionText}\n\nVisszajelzés: ${rsvpLink}`.trim(),
-    location: 'Online',
+    location: ev.location,
   };
   const query = Object.keys(params)
     .map((k) => `${k}=${encodeURIComponent(params[k])}`)
@@ -223,11 +241,11 @@ function buildIcs_(cfg) {
     `DTSTART:${utcStamp_(ev.start)}`,
     `DTEND:${utcStamp_(ev.end)}`,
     `SUMMARY:${escapeIcs_(ev.title)}`,
-    `DESCRIPTION:${escapeIcs_(`${ev.descriptionText}\n\nA csatlakozási linket e-mailben küldjük.`.trim())}`,
-    'LOCATION:Online',
+    `DESCRIPTION:${escapeIcs_(`${ev.descriptionText}\n\nTudnivalók: ${infoLink_(cfg)}`.trim())}`,
+    ev.location ? `LOCATION:${escapeIcs_(ev.location)}` : '',
     'END:VEVENT',
     'END:VCALENDAR',
-  ];
+  ].filter(Boolean);
   const ics = lines.map(foldIcsLine_).join('\r\n') + '\r\n';
   return Utilities.newBlob(ics, 'text/calendar', 'save-the-date.ics');
 }

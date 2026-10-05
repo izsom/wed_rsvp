@@ -1,6 +1,7 @@
 // Fill in after deploying the Apps Script Web App (Deploy → Manage deployments → copy the /exec URL).
 window.RSVP_CONFIG = {
-  WEB_APP_URL: 'https://script.google.com/macros/s/IDE_JON_A_DEPLOYMENT_ID/exec',
+  // WEB_APP_URL: 'AKfycbx6iYjkBHVEdsTCqUrjbLJU8EOZGGLew40xykhBMRMdfufxAvseE_1TYzK2_uwIvIry',
+  WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbx6iYjkBHVEdsTCqUrjbLJU8EOZGGLew40xykhBMRMdfufxAvseE_1TYzK2_uwIvIry/exec',
   // Shown on the page for questions / data deletion requests.
-  CONTACT_EMAIL: 'szervezo@example.com',
+  CONTACT_EMAIL: 'zsombor.iszak@gmail.com',
 };

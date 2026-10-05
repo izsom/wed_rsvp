@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Tudnivalók</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!--
+    Public info page (no personal link needed), linked from the RSVP page and from every email.
+    Edit the texts below and push to main – GitHub Pages updates in a minute or two.
+    Delete any section you don't need.
+  -->
+  <main class="card info">
+    <header class="event">
+      <p class="eyebrow">Tudnivalók</p>
+      <h1>[Sári & Zsombor esküvője]</h1>
+      <p class="event-date">[2027. május 29., szombat]</p>
+    </header>
+
+    <section id="hirek" class="notice">
+      <h2>Friss hírek</h2>
+      <p><strong>[2026. október 4.]</strong> [Ide kerülnek az esetleges változások, pl. új időpont vagy helyszín.]</p>
+    </section>
+
+    <section id="program">
+      <h2>Program</h2>
+      <ul class="schedule">
+        <li><span>[15:00]</span> [Érkezés, vendégvárás]</li>
+        <li><span>[16:00]</span> [Szertartás]</li>
+        <li><span>[18:00]</span> [Vacsora]</li>
+        <li><span>[21:00]</span> [Buli]</li>
+      </ul>
+    </section>
+
+    <section id="helyszin">
+      <h2>Helyszín</h2>
+      <p>[Koczor pince]<br>[Balatonfüred, Bocsár dülő 0118/12, 8230 Magyarország]</p>
+      <p><a href="https://maps.google.com/?q=[Balatonfüred, Bocsár dülő 0118/12, 8230 Magyarország]" target="_blank" rel="noopener">Megnyitás a térképen →</a></p>
+      <p>[Parkolás a helyszínen lehetséges]</p>
+    </section>
+
+    <section id="dresscode">
+      <h2>Dress code</h2>
+      <p>[pl. Elegáns, nyári]</p>
+    </section>
+
+    <section id="szallas">
+      <h2>Szállás</h2>
+      <p>[Ajánlott szállások a közelben, foglalási kód …]</p>
+    </section>
+
+    <section id="gyik">
+      <h2>Gyakori kérdések</h2>
+      <details>
+        <summary>[Hozhatok kísérőt?]</summary>
+        <p>[Válasz]</p>
+      </details>
+      <details>
+        <summary>[Meddig kell visszajelezni?]</summary>
+        <p>[Válasz]</p>
+      </details>
+    </section>
+
+    <footer class="privacy">
+      Visszajelezni a személyes linkeden tudsz, amit e-mailben küldtünk.
+      Kérdés esetén írj nekünk: <span class="contact"></span>
+    </footer>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    document.querySelectorAll('.contact').forEach((el) => { el.textContent = window.RSVP_CONFIG?.CONTACT_EMAIL || ''; });
+  </script>
+</body>
+</html>

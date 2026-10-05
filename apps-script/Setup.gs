@@ -25,7 +25,9 @@ function setupSheets() {
 
   if (!ss.getSheetByName(SHEETS.GUESTS)) {
     const sheet = ss.insertSheet(SHEETS.GUESTS);
-    sheet.getRange(1, 1, 1, GUEST_HEADERS.length).setValues([GUEST_HEADERS]).setFontWeight('bold');
+    // Example question columns, matching the example fields in docs/index.html.
+    const headers = GUEST_HEADERS.concat([`${QUESTION_PREFIX}Étkezés`, `${QUESTION_PREFIX}Allergia`]);
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
     sheet.getRange(2, 2, 1, 2).setValues([['Teszt Elek', Session.getEffectiveUser().getEmail()]]);
     sheet.setFrozenRows(1);
     const answerCol = GUEST_HEADERS.indexOf(COL.ANSWER) + 1;
@@ -46,14 +48,15 @@ function setupSheets() {
     const sheet = ss.insertSheet(SHEETS.CONFIG);
     const rows = [
       ['Kulcs', 'Érték', 'Leírás'],
-      ['EVENT_TITLE', 'Online Évzáró 2027', 'Az esemény neve'],
-      ['EVENT_START', new Date(2027, 0, 20, 18, 0), 'Kezdés (dátum + idő)'],
-      ['EVENT_END', new Date(2027, 0, 20, 20, 0), 'Befejezés (dátum + idő)'],
-      ['TIMEZONE', 'Europe/Vienna', 'Az esemény időzónája'],
-      ['EVENT_DESCRIPTION', 'Szeretettel meghívunk online eseményünkre. A részleteket hamarosan küldjük!', 'Rövid leírás (több sor is lehet)'],
-      ['RSVP_DEADLINE', new Date(2026, 11, 15), 'Visszajelzési határidő (üresen hagyható)'],
+      ['EVENT_TITLE', 'Anna & Péter esküvője', 'Az esküvő neve (e-mailek, naptár, oldal)'],
+      ['EVENT_START', new Date(2027, 5, 12, 15, 0), 'Kezdés (dátum + idő)'],
+      ['EVENT_END', new Date(2027, 5, 13, 2, 0), 'Befejezés (dátum + idő)'],
+      ['EVENT_LOCATION', 'Helyszín neve, 1234 Város, Fő utca 1.', 'Helyszín és cím (e-mailek, naptár, oldal)'],
+      ['TIMEZONE', 'Europe/Vienna', 'Az esküvő időzónája'],
+      ['EVENT_DESCRIPTION', 'Összeházasodunk! Tartsd szabadon a napot, szeretnénk, ha velünk ünnepelnél.', 'Rövid leírás (több sor is lehet)'],
+      ['RSVP_DEADLINE', new Date(2027, 2, 31), 'Visszajelzési határidő (üresen hagyható)'],
       ['RSVP_BASE_URL', 'https://FELHASZNALONEV.github.io/own_rsvp/', 'A GitHub Pages oldal címe'],
-      ['SENDER_NAME', 'A szervezők', 'Feladó neve az e-mailekben'],
+      ['SENDER_NAME', 'Anna & Péter', 'Feladó neve az e-mailekben'],
       ['REPLY_TO', '', 'Válaszcím (üresen hagyva: a saját Gmail címed)'],
       ['DAILY_LIMIT', 80, 'Max. save-the-date e-mail futtatásonként'],
       ['CONFIRMATION_RESERVE', 15, 'Napi kvótából visszatartott e-mailek a visszaigazolásokhoz'],
@@ -61,7 +64,7 @@ function setupSheets() {
     sheet.getRange(1, 1, rows.length, 3).setValues(rows);
     sheet.getRange(1, 1, 1, 3).setFontWeight('bold');
     sheet.getRange('B3:B4').setNumberFormat('yyyy-mm-dd hh:mm');
-    sheet.getRange('B7').setNumberFormat('yyyy-mm-dd');
+    sheet.getRange('B8').setNumberFormat('yyyy-mm-dd');
     sheet.setFrozenRows(1);
     sheet.autoResizeColumns(1, 3);
     created.push(SHEETS.CONFIG);

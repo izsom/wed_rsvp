@@ -7,7 +7,7 @@
 
   const ANSWER_LABELS = { yes: 'Igen', maybe: 'Talán', no: 'Nem' };
   const SUCCESS_MESSAGES = {
-    yes: 'Nagyon örülünk, hogy ott leszel! A csatlakozási linket az esemény előtt e-mailben küldjük.',
+    yes: 'Nagyon örülünk, hogy velünk ünnepelsz! Minden tudnivalót megtalálsz az esküvő oldalán.',
     maybe: 'Rögzítettük: talán. Ha eldöntötted, ezen a linken bármikor frissítheted a válaszod.',
     no: 'Sajnáljuk, hogy nem tudsz részt venni. Ha változik a helyzet, ezen a linken módosíthatod a válaszod.',
   };
@@ -30,6 +30,41 @@
     const el = $(id);
     el.textContent = text || '';
     el.hidden = !text;
+  }
+
+  // Extra questions: form fields named "Q_…" map 1:1 to Sheet columns (see index.html).
+  function questionFields() {
+    return form.querySelectorAll('[name^="Q_"]');
+  }
+
+  function isChoice(el) {
+    return el.type === 'radio' || el.type === 'checkbox';
+  }
+
+  function readQuestions() {
+    const out = {};
+    questionFields().forEach((el) => {
+      if (!(el.name in out)) out[el.name] = '';
+      if (el.closest('[data-show-for]')?.hidden || (isChoice(el) && !el.checked)) return;
+      const value = el.value.trim();
+      if (value) out[el.name] = out[el.name] ? `${out[el.name]}, ${value}` : value;
+    });
+    return out;
+  }
+
+  function fillQuestions(values) {
+    questionFields().forEach((el) => {
+      const value = String(values[el.name] ?? '');
+      if (isChoice(el)) el.checked = value.split(', ').includes(el.value);
+      else el.value = value;
+    });
+  }
+
+  function updateConditional() {
+    const answer = form.querySelector('input[name="answer"]:checked')?.value;
+    form.querySelectorAll('[data-show-for]').forEach((el) => {
+      el.hidden = !answer || !el.dataset.showFor.split(' ').includes(answer);
+    });
   }
 
   function isConfigured() {
@@ -66,6 +101,7 @@
       document.title = `Visszajelzés – ${ev.title}`;
     }
     setText('event-date', ev.dateText);
+    setText('event-location', ev.location);
     setText('event-description', ev.description);
     setText('deadline', ev.deadlineText ? `Visszajelzési határidő: ${ev.deadlineText}` : '');
     if (ev.contact) {
@@ -83,6 +119,8 @@
       if (radio) radio.checked = true;
     }
     $('comment').value = guest.comment || '';
+    fillQuestions(guest.questions || {});
+    updateConditional();
     show('rsvp-form');
   }
 
@@ -96,6 +134,7 @@
       token,
       answer: checked.value,
       comment: $('comment').value.trim(),
+      questions: readQuestions(),
       website: $('website').value,
     };
 
@@ -115,6 +154,7 @@
       }
       guest.answer = payload.answer;
       guest.comment = payload.comment;
+      guest.questions = payload.questions;
       $('success-message').textContent = SUCCESS_MESSAGES[payload.answer];
       show('state-success');
     } catch (err) {
@@ -126,6 +166,9 @@
     }
   });
 
+  form.addEventListener('change', (e) => {
+    if (e.target.name === 'answer') updateConditional();
+  });
   $('change-btn').addEventListener('click', render);
   $('retry-btn').addEventListener('click', load);
 

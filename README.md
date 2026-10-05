@@ -1,10 +1,10 @@
 # own_rsvp – DIY Save the Date + RSVP
 
-Free, self-hosted save-the-date mailing and RSVP for a virtual event.
+Free, self-hosted save-the-date mailing and RSVP for a wedding.
 
 - **Google Sheet** – guest list, send status and answers (single source of truth)
 - **Google Apps Script** – mail merge (save-the-date + .ics), RSVP Web App backend, confirmation emails
-- **GitHub Pages** (`docs/`) – the RSVP page guests open from their personal link
+- **GitHub Pages** (`docs/`) – the RSVP page guests open from their personal link, plus a public info page (`info.html`)
 
 Guest-facing texts are Hungarian (informal "te" form). Edit them in `apps-script/*.html`, `apps-script/Mailer.gs` (`ANSWER_MESSAGES`) and `docs/index.html` / `docs/app.js`.
 
@@ -15,6 +15,33 @@ Sheet ──Apps Script── sendSaveTheDates() ──► Gmail ──► guest
   └─ doPost(answer)  → row updated + confirmation email
 ```
 
+## What to do
+
+**Starting from scratch?** Follow [Setup](#setup) steps 1–5 in order.
+
+**Already set up with the earlier version (no questions / info page)?** Do this instead:
+1. In the Apps Script editor, replace the contents of `Code`, `Mailer`, `Setup`, `Confirmation` and `SaveTheDate` with the files from `apps-script/`.
+2. **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy.** Saving alone does not update the live Web App.
+3. In **Beállítások**, add a row with key `EVENT_LOCATION` and the venue name + address as its value (shown in the emails, the calendar entry and on the RSVP page). Update `EVENT_TITLE`, `EVENT_DESCRIPTION` and `SENDER_NAME` for the wedding if they still have the old texts.
+4. In **Vendégek**, add a column header for each question you want, e.g. `Q_Étkezés` and `Q_Allergia` for the example fields. See [RSVP questions](#rsvp-questions).
+5. Adjust the questions in `docs/index.html` and fill in `docs/info.html`. See [Info page](#info-page).
+6. If you change the questions, update the privacy note at the bottom of `docs/index.html` to match (see [Limits & notes](#limits--notes)).
+7. Push to `main`, then repeat the end-to-end test ([step 4](#4-test-end-to-end)).
+
+### Where to edit what
+
+| What | Where |
+|---|---|
+| Wedding title, date, venue, deadline, sender, limits | **Beállítások** tab in the Sheet |
+| Guests | **Vendégek** tab (`Név`, `Email`, then generate tokens) |
+| RSVP questions | `Q_…` columns in **Vendégek** + fields in `docs/index.html` |
+| Info page (program, venue, FAQ, news) | `docs/info.html` |
+| Email texts | `apps-script/SaveTheDate.html`, `apps-script/Confirmation.html`, `ANSWER_MESSAGES` in `apps-script/Mailer.gs` |
+| RSVP page texts | `docs/index.html`, `SUCCESS_MESSAGES` in `docs/app.js` |
+| Web App URL, contact email | `docs/config.js` |
+
+Changes in the Sheet take effect immediately. Changes in `docs/` go live a minute or two after you push. Changes in `apps-script/` need a new deployment version.
+
 ## Setup
 
 ### 1. Google Sheet + Apps Script
@@ -24,8 +51,9 @@ Sheet ──Apps Script── sendSaveTheDates() ──► Gmail ──► guest
    - HTML files: `SaveTheDate`, `Confirmation` (names must match exactly)
    - **Project Settings → Show "appsscript.json"**, then replace its contents with `apps-script/appsscript.json`.
 3. Reload the Sheet → a new **RSVP** menu appears. Run **RSVP → 1. Munkalapok létrehozása** and grant the permissions (Google shows an "unverified app" warning for your own script: *Advanced → Go to … (unsafe)* – that's expected).
-4. Fill in the **Beállítások** tab (event title, start/end, description, deadline, sender name …). Leave `RSVP_BASE_URL` for step 3.
+4. Fill in the **Beállítások** tab (title, start/end, venue, description, deadline, sender name …). Leave `RSVP_BASE_URL` for step 3.
 5. Enter guests in **Vendégek** (`Név`, `Email`), then **RSVP → 2. Tokenek generálása**.
+6. Decide which extra questions to ask. The new sheet already has the example columns `Q_Étkezés` and `Q_Allergia`. Rename, delete or add `Q_…` columns to match the fields you'll put in `docs/index.html` ([RSVP questions](#rsvp-questions)).
 
 ### 2. Deploy the Web App
 1. In the Apps Script editor: **Deploy → New deployment → Web app**
@@ -35,16 +63,18 @@ Sheet ──Apps Script── sendSaveTheDates() ──► Gmail ──► guest
 3. **After every script change:** *Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy*. This keeps the same URL. (Saving alone does **not** update the live Web App.)
 
 ### 3. GitHub Pages
-1. Push this repo to GitHub.
+1. Edit the questions in `docs/index.html` and replace the `[…]` placeholders in `docs/info.html`. Then push this repo to GitHub.
 2. Repo **Settings → Pages → Deploy from a branch → `main` / `docs`**.
 3. Put the resulting URL (e.g. `https://<user>.github.io/own_rsvp/`) into `RSVP_BASE_URL` in the Sheet.
 
 ### 4. Test end-to-end
 1. **RSVP → 3. Teszt email magamnak** – sends the save-the-date for the first guest to *you* (row is not marked as sent).
 2. Check the email (Gmail + Outlook if possible), open the .ics, click "Visszajelzek".
-3. The page should greet the guest by name → submit *Igen* → row in **Vendégek** updated, confirmation email arrives. Submit again with *Nem* → row overwritten.
-4. Open the page without `?t=` or with a wrong token → "Nem találjuk a meghívódat", nothing written.
-5. Test on a phone.
+3. The page should greet the guest by name. Submit *Igen* with the questions filled in. Check that the row in **Vendégek** is updated, including the `Q_…` columns, and that the confirmation email arrives listing your answers.
+4. Open the link again. Your previous answers should be filled in. Submit *Nem*: the row is overwritten and the questions shown only for yes/maybe are cleared.
+5. Click the info page link on the RSVP page and in both emails. All of them should open `info.html`.
+6. Open the page without `?t=` or with a wrong token → "Nem találjuk a meghívódat", nothing written.
+7. Test on a phone.
 
 ### 5. Send for real
 - **RSVP → Save-the-date kiküldése (következő adag)** sends up to `DAILY_LIMIT` emails (and never more than the remaining Gmail quota minus `CONFIRMATION_RESERVE`). Already-sent rows (`STD_Kiküldve` filled) are always skipped, so it's safe to run again.
@@ -52,12 +82,24 @@ Sheet ──Apps Script── sendSaveTheDates() ──► Gmail ──► guest
 - **RSVP → Állapot / kvóta** shows sent / pending / answer counts.
 - Problems are written to the **Napló** tab.
 
+## RSVP questions
+Besides yes/no/maybe and the comment, the form can ask any extra questions:
+
+1. Add a column to **Vendégek** whose header starts with `Q_`, e.g. `Q_Étkezés`.
+2. Add a form field with exactly that `name` to `docs/index.html` (text, select, number, radio or checkbox). Checkbox groups are saved comma-separated.
+3. Optional: wrap fields in `<div data-show-for="yes maybe" hidden>` to show them only for those answers. Hidden fields are saved empty, so a guest switching to *Nem* clears them.
+
+No script change or redeploy needed. Only `Q_` columns accept guest input; answers are prefilled when the guest opens the link again and listed in the confirmation email (labelled without the `Q_` prefix). New Sheets created by **Munkalapok létrehozása** come with the two example columns `Q_Étkezés` and `Q_Allergia` matching the example fields.
+
+## Info page
+`docs/info.html` is a static page (program, venue, dress code, accommodation, FAQ, news) that works without a personal link. Replace the `[…]` placeholders and push. It's linked from the RSVP page and from both emails (the URL is `RSVP_BASE_URL` + `info.html`).
+
 ## Limits & notes
 - Personal Gmail: **~100 recipients/day** via Apps Script, confirmations included. 300 guests ≈ 4 days → start early. (`DAILY_LIMIT` 80 + reserve 15 is a sensible default.)
 - The Web App URL is public, but it only reads/writes rows with a valid 16-char random token; a honeypot field filters simple bots; comments are capped at 1000 chars and guarded against formula injection.
 - To resend to someone, clear their `STD_Kiküldve` cell.
-- GDPR: the page shows a short privacy note. Delete the Sheet (or the personal columns) after the event.
-- Later (join link / reminder): copy `sendSaveTheDates()` + a new HTML template and filter rows by `Válasz = Igen`.
+- GDPR: the page shows a short privacy note listing the collected data (including the example diet/allergy questions). Keep it in sync with your questions. Allergies and dietary needs tied to religion count as sensitive data, so say what you collect and why. Delete the Sheet (or the personal columns) after the event.
+- Later (formal invitation / reminder): copy `sendSaveTheDates()` + a new HTML template and filter rows by `Válasz = Igen`.
 
 ## Optional: edit locally with clasp
 ```bash

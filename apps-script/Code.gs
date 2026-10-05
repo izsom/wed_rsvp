@@ -30,6 +30,10 @@ const ANSWERS = { yes: 'Igen', no: 'Nem', maybe: 'Talán' };
 
 const MAX_COMMENT_LENGTH = 1000;
 
+// Extra guest columns whose header starts with this are RSVP questions: the page sends
+// form fields with the same name and only these columns accept guest input.
+const QUESTION_PREFIX = 'Q_';
+
 // ---------------------------------------------------------------------------
 // Web App endpoints
 // ---------------------------------------------------------------------------
@@ -48,12 +52,13 @@ function doGet(e) {
     name: guest.name,
     answer: answerKey_(guest.answer),
     comment: guest.comment,
+    questions: guest.questions,
     closed: isClosed_(cfg),
     event: eventForClient_(cfg),
   });
 }
 
-/** POST {token, answer, comment, website} (sent as text/plain to avoid a CORS preflight). */
+/** POST {token, answer, comment, questions: {Q_…: value}, website} (sent as text/plain to avoid a CORS preflight). */
 function doPost(e) {
   let data;
   try {
@@ -75,7 +80,8 @@ function doPost(e) {
   const cfg = getConfig_();
   if (isClosed_(cfg)) return json_({ ok: false, error: 'closed' });
 
-  const comment = sanitizeCell_(String(data.comment || '').trim().slice(0, MAX_COMMENT_LENGTH));
+  const comment = cleanInput_(data.comment);
+  const posted = data.questions && typeof data.questions === 'object' ? data.questions : {};
 
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
@@ -85,6 +91,12 @@ function doPost(e) {
     if (!guest) return json_({ ok: false, error: 'unknown_token' });
     guest.set(COL.ANSWER, answer);
     guest.set(COL.COMMENT, comment);
+    Object.keys(guest.questions)
+      .filter((col) => Object.prototype.hasOwnProperty.call(posted, col))
+      .forEach((col) => {
+        guest.questions[col] = cleanInput_(posted[col]);
+        guest.set(col, guest.questions[col]);
+      });
     guest.set(COL.ANSWERED_AT, new Date());
     SpreadsheetApp.flush();
   } finally {
@@ -95,7 +107,7 @@ function doPost(e) {
   // The answer is saved; a failed confirmation email must not fail the request.
   try {
     if (guest.email) {
-      sendConfirmationEmail_(cfg, guest, data.answer, comment);
+      sendConfirmationEmail_(cfg, guest, data.answer, comment, guest.questions);
       guest.set(COL.CONFIRM_SENT, new Date());
     }
   } catch (err) {
@@ -140,6 +152,10 @@ function readGuests_() {
 function guestFromRow_(sheet, idx, values, i) {
   const row = values[i];
   const rowNumber = i + 1;
+  const questions = {};
+  Object.keys(idx)
+    .filter((h) => h.startsWith(QUESTION_PREFIX))
+    .forEach((h) => { questions[h] = String(row[idx[h]]); });
   return {
     row: rowNumber,
     token: String(row[idx[COL.TOKEN]]).trim(),
@@ -148,6 +164,7 @@ function guestFromRow_(sheet, idx, values, i) {
     stdSent: row[idx[COL.STD_SENT]],
     answer: String(row[idx[COL.ANSWER]]).trim(),
     comment: String(row[idx[COL.COMMENT]]),
+    questions,
     set(col, value) {
       sheet.getRange(rowNumber, idx[col] + 1).setValue(value);
     },
@@ -190,6 +207,10 @@ function answerKey_(label) {
   return Object.keys(ANSWERS).find((k) => ANSWERS[k] === label) || null;
 }
 
+function cleanInput_(value) {
+  return sanitizeCell_(String(value == null ? '' : value).trim().slice(0, MAX_COMMENT_LENGTH));
+}
+
 /** Prevent formula injection when user text lands in a cell. */
 function sanitizeCell_(text) {
   return /^[=+\-@]/.test(text) ? `'${text}` : text;
@@ -225,6 +246,7 @@ function eventForClient_(cfg) {
   return {
     title: ev.title,
     dateText: ev.dateText,
+    location: ev.location,
     description: ev.descriptionText,
     deadlineText: ev.deadlineText,
     contact: String(cfg.REPLY_TO || '').trim(),
