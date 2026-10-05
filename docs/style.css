@@ -1,4 +1,4 @@
-/* Shared by index.html (RSVP) and info.html. Vineyard greens; fonts from Google Fonts (see <head>). */
+/* Shared by index.html (RSVP) and info.html. Vineyard greens, always light (like the emails); fonts from Google Fonts (see <head>). */
 :root {
   --bg: #eef1ea;
   --card: #fbfcf8;
@@ -12,21 +12,6 @@
   --serif: "Cormorant Garamond", "Cormorant", Garamond, Georgia, serif;
   --sans: "Jost", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141a16;
-    --card: #1c241e;
-    --text: #e8eee6;
-    --muted: #9aa89b;
-    --accent: #9fc0a2;
-    --accent-contrast: #141a16;
-    --accent-soft: #26332a;
-    --border: #334036;
-    --error: #f2b8b5;
-    color-scheme: dark;
-  }
 }
 
 * { box-sizing: border-box; }

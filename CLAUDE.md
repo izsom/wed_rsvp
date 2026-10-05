@@ -8,7 +8,7 @@ Self-hosted save-the-date mailer + RSVP for a wedding, with no build step, no pa
 
 - **Google Sheet**: the only data store. Tabs are `Vendégek` (guests), `Beállítások` (key/value config), `Napló` (log).
 - **`apps-script/`**: a Google Apps Script project (V8) bound to the Sheet. It handles the Sheet menu, mail merge, and the Web App JSON API.
-- **`docs/`**: a static RSVP page (`index.html` + `app.js`) and a public info page (`info.html`, plain hand-edited HTML). Both share `style.css` (green CSS-variable tokens, light/dark) and load Cormorant Garamond + Jost from Google Fonts served by GitHub Pages from `main` / `docs`. It is plain HTML/CSS/vanilla JS, with no framework or bundler.
+- **`docs/`**: a static RSVP page (`index.html` + `app.js`) and a public info page (`info.html`, plain hand-edited HTML). Both share `style.css` (green CSS-variable tokens, light only on purpose — matches the emails) and load Cormorant Garamond + Jost from Google Fonts. GitHub Pages serves it from `main` / `docs`; it is plain HTML/CSS/vanilla JS, with no framework or bundler.
 
 Everything guest-facing is Hungarian and uses the informal "te" form. Keep that tone. Code comments and identifiers are English.
 
