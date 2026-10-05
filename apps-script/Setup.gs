@@ -2,6 +2,11 @@
  * Sheet menu, one-time setup, tokens, test send, daily trigger, status.
  */
 
+// Plus-ones question (docs/index.html); summed into the expected headcount in showStatus().
+// (Literal, not built from QUESTION_PREFIX: top-level code can't rely on Code.gs loading first.)
+const PLUS_ONES_COL = 'Q_Kísérők';
+const HEADER_COLOR = '#3d5e45';
+
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('RSVP')
@@ -26,8 +31,8 @@ function setupSheets() {
   if (!ss.getSheetByName(SHEETS.GUESTS)) {
     const sheet = ss.insertSheet(SHEETS.GUESTS);
     // Example question columns, matching the example fields in docs/index.html.
-    const headers = GUEST_HEADERS.concat([`${QUESTION_PREFIX}Étkezés`, `${QUESTION_PREFIX}Allergia`]);
-    sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+    const headers = GUEST_HEADERS.concat([PLUS_ONES_COL, `${QUESTION_PREFIX}Étkezés`, `${QUESTION_PREFIX}Allergia`]);
+    styleHeader_(sheet.getRange(1, 1, 1, headers.length).setValues([headers]));
     sheet.getRange(2, 2, 1, 2).setValues([['Teszt Elek', Session.getEffectiveUser().getEmail()]]);
     sheet.setFrozenRows(1);
     const answerCol = GUEST_HEADERS.indexOf(COL.ANSWER) + 1;
@@ -62,7 +67,7 @@ function setupSheets() {
       ['CONFIRMATION_RESERVE', 15, 'Napi kvótából visszatartott e-mailek a visszaigazolásokhoz'],
     ];
     sheet.getRange(1, 1, rows.length, 3).setValues(rows);
-    sheet.getRange(1, 1, 1, 3).setFontWeight('bold');
+    styleHeader_(sheet.getRange(1, 1, 1, 3));
     sheet.getRange('B3:B4').setNumberFormat('yyyy-mm-dd hh:mm');
     sheet.getRange('B8').setNumberFormat('yyyy-mm-dd');
     sheet.setFrozenRows(1);
@@ -72,7 +77,7 @@ function setupSheets() {
 
   if (!ss.getSheetByName(SHEETS.LOG)) {
     const sheet = ss.insertSheet(SHEETS.LOG);
-    sheet.getRange(1, 1, 1, 4).setValues([['Időpont', 'Művelet', 'Token', 'Részletek']]).setFontWeight('bold');
+    styleHeader_(sheet.getRange(1, 1, 1, 4).setValues([['Időpont', 'Művelet', 'Token', 'Részletek']]));
     sheet.setFrozenRows(1);
     created.push(SHEETS.LOG);
   }
@@ -80,6 +85,10 @@ function setupSheets() {
   SpreadsheetApp.getUi().alert(created.length
     ? `Létrehozva: ${created.join(', ')}. Töltsd ki a Beállítások lapot!`
     : 'Minden munkalap már létezik – nem változott semmi.');
+}
+
+function styleHeader_(range) {
+  range.setFontWeight('bold').setBackground(HEADER_COLOR).setFontColor('#ffffff');
 }
 
 /** Fills empty Token cells (rows that have a name or email) with unique random tokens. */
@@ -150,7 +159,7 @@ function disableDailyTrigger_() {
 
 function showStatus() {
   const { sheet, values, idx } = readGuests_();
-  const s = { total: 0, sent: 0, notSent: 0, yes: 0, no: 0, maybe: 0, none: 0 };
+  const s = { total: 0, sent: 0, notSent: 0, yes: 0, no: 0, maybe: 0, none: 0, headcount: 0 };
   for (let i = 1; i < values.length; i++) {
     const g = guestFromRow_(sheet, idx, values, i);
     if (!g.email && !g.name) continue;
@@ -158,13 +167,15 @@ function showStatus() {
     g.stdSent ? s.sent++ : s.notSent++;
     const key = answerKey_(g.answer);
     key ? s[key]++ : s.none++;
+    if (key === 'yes') s.headcount += 1 + numberOr_(g.questions[PLUS_ONES_COL], 0);
   }
   const triggerOn = ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === 'sendSaveTheDates');
   SpreadsheetApp.getUi().alert([
     `Vendégek: ${s.total}`,
     `Save-the-date elküldve: ${s.sent} | még nem: ${s.notSent}`,
     `Igen: ${s.yes} | Talán: ${s.maybe} | Nem: ${s.no} | Nincs válasz: ${s.none}`,
+    idx[PLUS_ONES_COL] !== undefined ? `Várható létszám (Igen + kísérők): ${s.headcount}` : '',
     `Mai hátralévő e-mail kvóta: ${MailApp.getRemainingDailyQuota()}`,
     `Napi automatikus küldés: ${triggerOn ? 'BE' : 'KI'}`,
-  ].join('\n'));
+  ].filter(Boolean).join('\n'));
 }

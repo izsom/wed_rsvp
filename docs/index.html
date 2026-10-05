@@ -5,17 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Visszajelzés – Save the Date</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Jost:wght@400;500&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main class="card">
     <header class="event">
-      <p class="eyebrow">Save the Date</p>
+      <svg class="tendril" viewBox="0 0 240 56" aria-hidden="true">
+        <path class="stem" d="M8 36 C40 14 70 50 104 32 S160 10 196 26 C212 33 224 30 232 20"/>
+        <path class="stem" d="M104 32 c4 -10 16 -12 18 -4 c2 7 -8 9 -9 3"/>
+        <path class="leaf" d="M50 31 c5 -12 19 -15 27 -9 c-6 10 -19 13 -27 9z"/>
+        <path class="leaf" d="M158 19 c-1 -12 9 -19 19 -17 c-1 12 -9 18 -19 17z"/>
+        <g class="leaf">
+          <circle class="grape" cx="196" cy="33" r="3.2"/><circle class="grape" cx="203" cy="34" r="3.2"/>
+          <circle class="grape" cx="193" cy="39.5" r="3.2"/><circle class="grape" cx="200" cy="40.5" r="3.2"/>
+          <circle class="grape" cx="196.5" cy="46.5" r="3.2"/>
+        </g>
+      </svg>
+      <p class="kicker">Save the date</p>
       <h1 id="event-title">Esküvő</h1>
       <p id="event-date" class="event-date" hidden></p>
       <p id="event-location" class="event-kind" hidden></p>
       <p id="event-description" class="event-description" hidden></p>
-      <p class="info-link"><a href="info.html">Program, helyszín és tudnivalók →</a></p>
+      <p class="info-link"><a href="info.html">Program, helyszín és tudnivalók</a></p>
     </header>
 
     <section id="state-loading" class="state" aria-live="polite">
@@ -61,6 +75,14 @@
         only for those answers; hidden fields are saved empty.
       -->
       <div data-show-for="yes maybe" hidden>
+        <label for="q-plus" class="field-label">Hány kísérővel érkezel?</label>
+        <select id="q-plus" name="Q_Kísérők">
+          <option>0</option>
+          <option>1</option>
+          <option>2</option>
+          <option>3</option>
+        </select>
+
         <label for="q-diet" class="field-label">Étkezési igény</label>
         <select id="q-diet" name="Q_Étkezés">
           <option value="">Nincs különleges igényem</option>
@@ -102,7 +124,7 @@
     </section>
 
     <footer class="privacy">
-      <strong>Adatvédelem:</strong> a megadott adatokat (név, e-mail-cím, válasz, étkezési igény, ételallergia,
+      <strong>Adatvédelem:</strong> a megadott adatokat (név, e-mail-cím, válasz, kísérők száma, étkezési igény, ételallergia,
       megjegyzés) kizárólag az esküvő szervezéséhez használjuk – az étkezési adatokat csak a menü összeállításához
       adjuk tovább a helyszínnek. Egy Google-táblázatban tároljuk, és az esküvő után töröljük.
       Törlési kérelem vagy kérdés: <span class="contact"></span>

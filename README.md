@@ -23,7 +23,7 @@ Sheet ──Apps Script── sendSaveTheDates() ──► Gmail ──► guest
 1. In the Apps Script editor, replace the contents of `Code`, `Mailer`, `Setup`, `Confirmation` and `SaveTheDate` with the files from `apps-script/`.
 2. **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy.** Saving alone does not update the live Web App.
 3. In **Beállítások**, add a row with key `EVENT_LOCATION` and the venue name + address as its value (shown in the emails, the calendar entry and on the RSVP page). Update `EVENT_TITLE`, `EVENT_DESCRIPTION` and `SENDER_NAME` for the wedding if they still have the old texts.
-4. In **Vendégek**, add a column header for each question you want, e.g. `Q_Étkezés` and `Q_Allergia` for the example fields. See [RSVP questions](#rsvp-questions).
+4. In **Vendégek**, add a column header for each question you want, e.g. `Q_Kísérők`, `Q_Étkezés` and `Q_Allergia` for the example fields. See [RSVP questions](#rsvp-questions). Optional: give row 1 of each tab the green header look of new Sheets (select the row → fill colour `#3d5e45`, white bold text).
 5. Adjust the questions in `docs/index.html` and fill in `docs/info.html`. See [Info page](#info-page).
 6. If you change the questions, update the privacy note at the bottom of `docs/index.html` to match (see [Limits & notes](#limits--notes)).
 7. Push to `main`, then repeat the end-to-end test ([step 4](#4-test-end-to-end)).
@@ -53,7 +53,7 @@ Changes in the Sheet take effect immediately. Changes in `docs/` go live a minut
 3. Reload the Sheet → a new **RSVP** menu appears. Run **RSVP → 1. Munkalapok létrehozása** and grant the permissions (Google shows an "unverified app" warning for your own script: *Advanced → Go to … (unsafe)* – that's expected).
 4. Fill in the **Beállítások** tab (title, start/end, venue, description, deadline, sender name …). Leave `RSVP_BASE_URL` for step 3.
 5. Enter guests in **Vendégek** (`Név`, `Email`), then **RSVP → 2. Tokenek generálása**.
-6. Decide which extra questions to ask. The new sheet already has the example columns `Q_Étkezés` and `Q_Allergia`. Rename, delete or add `Q_…` columns to match the fields you'll put in `docs/index.html` ([RSVP questions](#rsvp-questions)).
+6. Decide which extra questions to ask. The new sheet already has the example columns `Q_Kísérők`, `Q_Étkezés` and `Q_Allergia`. Rename, delete or add `Q_…` columns to match the fields you'll put in `docs/index.html` ([RSVP questions](#rsvp-questions)).
 
 ### 2. Deploy the Web App
 1. In the Apps Script editor: **Deploy → New deployment → Web app**
@@ -89,7 +89,9 @@ Besides yes/no/maybe and the comment, the form can ask any extra questions:
 2. Add a form field with exactly that `name` to `docs/index.html` (text, select, number, radio or checkbox). Checkbox groups are saved comma-separated.
 3. Optional: wrap fields in `<div data-show-for="yes maybe" hidden>` to show them only for those answers. Hidden fields are saved empty, so a guest switching to *Nem* clears them.
 
-No script change or redeploy needed. Only `Q_` columns accept guest input; answers are prefilled when the guest opens the link again and listed in the confirmation email (labelled without the `Q_` prefix). New Sheets created by **Munkalapok létrehozása** come with the two example columns `Q_Étkezés` and `Q_Allergia` matching the example fields.
+No script change or redeploy needed. Only `Q_` columns accept guest input; answers are prefilled when the guest opens the link again and listed in the confirmation email (labelled without the `Q_` prefix). New Sheets created by **Munkalapok létrehozása** come with the example columns `Q_Kísérők` (plus-ones, 0–3), `Q_Étkezés` and `Q_Allergia` matching the example fields.
+
+If a `Q_Kísérők` column exists, **RSVP → Állapot / kvóta** also shows the expected headcount: everyone who answered *Igen* plus their plus-ones.
 
 ## Info page
 `docs/info.html` is a static page (program, venue, dress code, accommodation, FAQ, news) that works without a personal link. Replace the `[…]` placeholders and push. It's linked from the RSVP page and from both emails (the URL is `RSVP_BASE_URL` + `info.html`).

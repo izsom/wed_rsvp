@@ -57,6 +57,7 @@
       const value = String(values[el.name] ?? '');
       if (isChoice(el)) el.checked = value.split(', ').includes(el.value);
       else el.value = value;
+      if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.selectedIndex = 0;
     });
   }
 
