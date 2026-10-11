@@ -167,7 +167,8 @@ function eventView_(cfg) {
   const start = toDate_(cfg.EVENT_START);
   if (!start) throw new Error('EVENT_START hiányzik vagy érvénytelen a Beállítások lapon.');
   const end = new Date(start.getTime() + CALENDAR_DURATION_HOURS * 3600 * 1000);
-  const dateText = `${formatHuDate_(start, tz)} ${Utilities.formatDate(start, tz, 'HH:mm')}`;
+  // Date only, e.g. "2027. május 29., szombat" (the time is still used for the calendar entry).
+  const dateText = formatHuDate_(start, tz);
 
   const descriptionText = String(cfg.EVENT_DESCRIPTION || '').trim();
   const deadline = toDate_(cfg.RSVP_DEADLINE);
