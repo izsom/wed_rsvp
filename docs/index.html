@@ -59,10 +59,6 @@
             <span>Igen, ott leszek</span>
           </label>
           <label class="choice">
-            <input type="radio" name="answer" value="maybe">
-            <span>Talán</span>
-          </label>
-          <label class="choice">
             <input type="radio" name="answer" value="no">
             <span>Sajnos nem</span>
           </label>
@@ -81,6 +77,18 @@
           <option>1</option>
           <option>2</option>
           <option>3</option>
+        </select>
+
+        <label for="q-morzsa" class="field-label">Vasárnapi morzsapartira csatlakozol?</label>
+        <select id="q-morzsa" name="Q_Morzsaparti">
+          <option>Igen</option>
+          <option>Nem</option>
+        </select>
+
+        <label for="q-sleep" class="field-label">Szükséged van szállásra?</label>
+        <select id="q-sleep" name="Q_Alvas">
+          <option>Igen</option>
+          <option>Nem</option>
         </select>
 
         <label for="q-diet" class="field-label">Étkezési igény</label>
@@ -123,12 +131,14 @@
       <button type="button" id="retry-btn">Újrapróbálom</button>
     </section>
 
+    <!--
     <footer class="privacy">
       <strong>Adatvédelem:</strong> a megadott adatokat (név, e-mail-cím, válasz, kísérők száma, étkezési igény, ételallergia,
       megjegyzés) kizárólag az esküvő szervezéséhez használjuk – az étkezési adatokat csak a menü összeállításához
       adjuk tovább a helyszínnek. Egy Google-táblázatban tároljuk, és az esküvő után töröljük.
       Törlési kérelem vagy kérdés: <span class="contact"></span>
     </footer>
+    -->
   </main>
 
   <script src="config.js"></script>

@@ -51,7 +51,7 @@ Changes in the Sheet take effect immediately. Changes in `docs/` go live a minut
    - HTML files: `SaveTheDate`, `Confirmation` (names must match exactly)
    - **Project Settings → Show "appsscript.json"**, then replace its contents with `apps-script/appsscript.json`.
 3. Reload the Sheet → a new **RSVP** menu appears. Run **RSVP → 1. Munkalapok létrehozása** and grant the permissions (Google shows an "unverified app" warning for your own script: *Advanced → Go to … (unsafe)* – that's expected).
-4. Fill in the **Beállítások** tab (title, start/end, venue, description, deadline, sender name …). Leave `RSVP_BASE_URL` for step 3.
+4. Fill in the **Beállítások** tab (title, start date + time, venue, description, deadline, sender name …). Leave `RSVP_BASE_URL` for step 3.
 5. Enter guests in **Vendégek** (`Név`, `Email`), then **RSVP → 2. Tokenek generálása**.
 6. Decide which extra questions to ask. The new sheet already has the example columns `Q_Kísérők`, `Q_Étkezés` and `Q_Allergia`. Rename, delete or add `Q_…` columns to match the fields you'll put in `docs/index.html` ([RSVP questions](#rsvp-questions)).
 

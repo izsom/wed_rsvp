@@ -54,8 +54,7 @@ function setupSheets() {
     const rows = [
       ['Kulcs', 'Érték', 'Leírás'],
       ['EVENT_TITLE', 'Anna & Péter esküvője', 'Az esküvő neve (e-mailek, naptár, oldal)'],
-      ['EVENT_START', new Date(2027, 5, 12, 15, 0), 'Kezdés (dátum + idő)'],
-      ['EVENT_END', new Date(2027, 5, 13, 2, 0), 'Befejezés (dátum + idő)'],
+      ['EVENT_START', new Date(2027, 5, 12, 15, 0), 'Kezdés (dátum + idő) – ez jelenik meg a meghívóban'],
       ['EVENT_LOCATION', 'Helyszín neve, 1234 Város, Fő utca 1.', 'Helyszín és cím (e-mailek, naptár, oldal)'],
       ['TIMEZONE', 'Europe/Vienna', 'Az esküvő időzónája'],
       ['EVENT_DESCRIPTION', 'Összeházasodunk! Tartsd szabadon a napot, szeretnénk, ha velünk ünnepelnél.', 'Rövid leírás (több sor is lehet)'],
@@ -68,8 +67,8 @@ function setupSheets() {
     ];
     sheet.getRange(1, 1, rows.length, 3).setValues(rows);
     styleHeader_(sheet.getRange(1, 1, 1, 3));
-    sheet.getRange('B3:B4').setNumberFormat('yyyy-mm-dd hh:mm');
-    sheet.getRange('B8').setNumberFormat('yyyy-mm-dd');
+    sheet.getRange('B3').setNumberFormat('yyyy-mm-dd hh:mm');
+    sheet.getRange('B7').setNumberFormat('yyyy-mm-dd');
     sheet.setFrozenRows(1);
     sheet.autoResizeColumns(1, 3);
     created.push(SHEETS.CONFIG);

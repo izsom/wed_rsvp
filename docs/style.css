@@ -74,6 +74,24 @@ a { color: var(--accent); text-underline-offset: 3px; }
   .tendril .leaf { animation: none; opacity: 0.85; }
 }
 
+/* Arched portrait (info page): huge top radii collapse to a semicircle; thin green rule echoes the card's double frame */
+.portrait {
+  width: min(260px, 72%);
+  margin: 4px auto 22px;
+  padding: 6px;
+  border: 1px solid var(--accent);
+  border-radius: 999px 999px 6px 6px;
+}
+.portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: 50% 25%;
+  border-radius: 999px 999px 3px 3px;
+}
+
 .kicker {
   margin: 0;
   font-family: var(--serif);

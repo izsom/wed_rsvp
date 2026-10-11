@@ -16,6 +16,9 @@ const ANSWER_MESSAGES = {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Only EVENT_START is configured; calendar entries (.ics / Google Calendar) need an end, so they get this length.
+const CALENDAR_DURATION_HOURS = 10;
+
 /**
  * Sends the save-the-date to every guest without an STD_Kiküldve timestamp,
  * up to DAILY_LIMIT and the remaining Gmail quota (minus a reserve for confirmations).
@@ -163,14 +166,8 @@ function eventView_(cfg) {
   const tz = eventTimeZone_(cfg);
   const start = toDate_(cfg.EVENT_START);
   if (!start) throw new Error('EVENT_START hiányzik vagy érvénytelen a Beállítások lapon.');
-  const end = toDate_(cfg.EVENT_END) || new Date(start.getTime() + 2 * 3600 * 1000);
-
-  const sameDay = Utilities.formatDate(start, tz, 'yyyyMMdd') === Utilities.formatDate(end, tz, 'yyyyMMdd');
-  const time = (d) => Utilities.formatDate(d, tz, 'HH:mm');
-  const zone = Utilities.formatDate(start, tz, 'z');
-  const dateText = sameDay
-    ? `${formatHuDate_(start, tz)} ${time(start)}–${time(end)} (${zone})`
-    : `${formatHuDate_(start, tz)} ${time(start)} – ${formatHuDate_(end, tz)} ${time(end)} (${zone})`;
+  const end = new Date(start.getTime() + CALENDAR_DURATION_HOURS * 3600 * 1000);
+  const dateText = `${formatHuDate_(start, tz)} ${Utilities.formatDate(start, tz, 'HH:mm')}`;
 
   const descriptionText = String(cfg.EVENT_DESCRIPTION || '').trim();
   const deadline = toDate_(cfg.RSVP_DEADLINE);
