@@ -17,6 +17,7 @@
     Delete any section you don't need.
   -->
   <main class="card info">
+    <a class="lang-switch" href="en/info.html" hreflang="en" lang="en">English</a>
     <header class="event">
       <svg class="tendril" viewBox="0 0 240 56" aria-hidden="true">
         <path class="stem" d="M8 36 C40 14 70 50 104 32 S160 10 196 26 C212 33 224 30 232 20"/>
@@ -58,9 +59,9 @@
 
     <section id="helyszin">
       <h2>Helyszín</h2>
-      <p>Koczor pince<br>Balatonfüred, Bocsár dülő 0118/12, 8230 Magyarország</p>
-      <p><a href="https://maps.google.com/?q=Koczor+pince+Balatonf%C3%BCred" target="_blank" rel="noopener">Megnyitás a térképen</a></p>
-      <p>[Parkolás a helyszínen lehetséges]</p>
+      <p>Koczor pince</p>
+      <p><a href="https://maps.google.com/?q=Koczor+pince+Balatonf%C3%BCred" target="_blank" rel="noopener">HU-8230 Balatonfüred, Bocsár dülő 0118/12</a></p>
+      <p>Parkolás a helyszínen lehetséges</p>
     </section>
 
     <section id="dresscode">
@@ -95,6 +96,7 @@
   </main>
 
   <script src="config.js"></script>
+  <script src="lang.js"></script>
   <script>
     document.querySelectorAll('.contact').forEach((el) => { el.textContent = window.RSVP_CONFIG?.CONTACT_EMAIL || ''; });
   </script>

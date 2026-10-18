@@ -35,9 +35,10 @@ Sheet ──Apps Script── sendSaveTheDates() ──► Gmail ──► guest
 | Wedding title, date, venue, deadline, sender, limits | **Beállítások** tab in the Sheet |
 | Guests | **Vendégek** tab (`Név`, `Email`, then generate tokens) |
 | RSVP questions | `Q_…` columns in **Vendégek** + fields in `docs/index.html` |
-| Info page (program, venue, FAQ, news) | `docs/info.html` |
+| Info page (program, venue, FAQ, news) | `docs/info.html` (English: `docs/en/info.html`) |
 | Email texts | `apps-script/SaveTheDate.html`, `apps-script/Confirmation.html`, `ANSWER_MESSAGES` in `apps-script/Mailer.gs` |
-| RSVP page texts | `docs/index.html`, `SUCCESS_MESSAGES` in `docs/app.js` |
+| RSVP page texts | `docs/index.html` (English: `docs/en/index.html`), `STRINGS` in `docs/app.js` |
+| English page header (title, date, description, deadline) | written in `docs/en/index.html`, not loaded from the Sheet – update it by hand |
 | Web App URL, contact email | `docs/config.js` |
 
 Changes in the Sheet take effect immediately. Changes in `docs/` go live a minute or two after you push. Changes in `apps-script/` need a new deployment version.

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>RSVP – Sári and Zsombor's wedding</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Jost:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <!--
+    English version of docs/index.html – keep both in sync (same ids and field names).
+    The header below is written here, not loaded from the Sheet (the Sheet texts are Hungarian):
+    update it if you change EVENT_TITLE, EVENT_START, EVENT_DESCRIPTION or RSVP_DEADLINE.
+  -->
+  <main class="card">
+    <a class="lang-switch" href="../" hreflang="hu" lang="hu">Magyar</a>
+    <header class="event">
+      <svg class="tendril" viewBox="0 0 240 56" aria-hidden="true">
+        <path class="stem" d="M8 36 C40 14 70 50 104 32 S160 10 196 26 C212 33 224 30 232 20"/>
+        <path class="stem" d="M104 32 c4 -10 16 -12 18 -4 c2 7 -8 9 -9 3"/>
+        <path class="leaf" d="M50 31 c5 -12 19 -15 27 -9 c-6 10 -19 13 -27 9z"/>
+        <path class="leaf" d="M158 19 c-1 -12 9 -19 19 -17 c-1 12 -9 18 -19 17z"/>
+        <g class="leaf">
+          <circle class="grape" cx="196" cy="33" r="3.2"/><circle class="grape" cx="203" cy="34" r="3.2"/>
+          <circle class="grape" cx="193" cy="39.5" r="3.2"/><circle class="grape" cx="200" cy="40.5" r="3.2"/>
+          <circle class="grape" cx="196.5" cy="46.5" r="3.2"/>
+        </g>
+      </svg>
+      <figure class="portrait">
+        <img src="../selfie_eljegyzes.jpg" alt="Sári and Zsombor's engagement selfie by the lake" width="856" height="1200">
+      </figure>
+      <p class="kicker">Save the date</p>
+      <h1 id="event-title">Sári and Zsombor's wedding</h1>
+      <p id="event-date" class="event-date">Saturday, 29 May 2027</p>
+      <p id="event-location" class="event-kind" hidden></p>
+      <p id="event-description" class="event-description">We warmly invite you to our wedding. Please use this page to send us your reply, so we can start planning. The invitations will follow soon.</p>
+      <p class="info-link"><a href="info.html">Programme, venue and details</a></p>
+    </header>
+
+    <section id="state-loading" class="state" aria-live="polite">
+      <p class="muted">Loading…</p>
+    </section>
+
+    <section id="state-invalid" class="state" hidden>
+      <h2>We can't find your invitation</h2>
+      <p>This page only works with your personal invitation link. Please open the link directly from the email.</p>
+      <p class="muted">Questions? Write to us: <span class="contact"></span></p>
+    </section>
+
+    <section id="state-closed" class="state" hidden>
+      <h2>The reply deadline has passed</h2>
+      <p>If you'd still like to come or want to change your answer, write to us: <span class="contact"></span></p>
+    </section>
+
+    <form id="rsvp-form" class="state" hidden novalidate>
+      <h2 id="greeting">Dear guest,</h2>
+      <p id="previous-answer" class="notice" hidden></p>
+
+      <fieldset>
+        <legend>Will you celebrate with us?</legend>
+        <div class="choices">
+          <label class="choice">
+            <input type="radio" name="answer" value="yes">
+            <span>Yes, I'll be there</span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="answer" value="no">
+            <span>Sorry, I can't make it</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <!--
+        Same questions as docs/index.html. Field names (Q_…) and option values stay Hungarian,
+        so the Sheet gets the same values whichever language the guest uses.
+      -->
+      <div data-show-for="yes maybe" hidden>
+        <label for="q-plus" class="field-label">How many guests are you bringing?</label>
+        <select id="q-plus" name="Q_Kísérők">
+          <option>0</option>
+          <option>1</option>
+          <option>2</option>
+          <option>3</option>
+        </select>
+
+        <label for="q-morzsa" class="field-label">Will you join the Sunday morning get-together (morzsaparti)?</label>
+        <select id="q-morzsa" name="Q_Morzsaparti">
+          <option value="Igen">Yes</option>
+          <option value="Nem">No</option>
+        </select>
+
+        <label for="q-sleep" class="field-label">Do you need accommodation?</label>
+        <select id="q-sleep" name="Q_Alvas">
+          <option value="Igen">Yes</option>
+          <option value="Nem">No</option>
+        </select>
+
+        <label for="q-diet" class="field-label">Dietary requirements</label>
+        <select id="q-diet" name="Q_Étkezés">
+          <option value="">No special requirements</option>
+          <option value="Gluténmentes">Gluten-free</option>
+          <option value="Laktózmentes">Lactose-free</option>
+        </select>
+
+        <label for="q-allergy" class="field-label">Food allergies <span class="muted">(optional)</span></label>
+        <input id="q-allergy" name="Q_Allergia" type="text" maxlength="200">
+      </div>
+
+      <label for="comment" class="field-label">Comments or questions <span class="muted">(optional)</span></label>
+      <textarea id="comment" name="comment" rows="4" maxlength="1000"></textarea>
+
+      <!-- Honeypot: hidden from humans, bots fill it in. -->
+      <div class="hp" aria-hidden="true">
+        <label for="website">Website</label>
+        <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+
+      <p id="form-error" class="error" role="alert" hidden></p>
+      <button type="submit" id="submit-btn">Send my reply</button>
+      <p id="deadline" class="muted small">Please reply by Tuesday, 15 December 2026.</p>
+    </form>
+
+    <section id="state-success" class="state" hidden>
+      <h2>Thank you!</h2>
+      <p id="success-message"></p>
+      <p class="muted small">We've sent you a confirmation by email.</p>
+      <button type="button" id="change-btn" class="secondary">Change my answer</button>
+    </section>
+
+    <section id="state-error" class="state" hidden>
+      <h2>Oops, something went wrong</h2>
+      <p id="error-message">We couldn't connect. Please try again in a few minutes.</p>
+      <button type="button" id="retry-btn">Try again</button>
+    </section>
+
+    <!--
+    <footer class="privacy">
+      <strong>Privacy:</strong> we only use the details you give us (name, email address, answer, number of guests,
+      dietary requirements, food allergies, comments) to organise the wedding – dietary details are only passed to the
+      venue to plan the menu. They are stored in a Google Sheet and deleted after the wedding.
+      To request deletion or ask a question: <span class="contact"></span>
+    </footer>
+    -->
+  </main>
+
+  <script src="../config.js"></script>
+  <script src="../app.js"></script>
+  <script src="../lang.js"></script>
+</body>
+</html>

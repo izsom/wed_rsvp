@@ -5,21 +5,56 @@
   const $ = (id) => document.getElementById(id);
   const STATES = ['state-loading', 'state-invalid', 'state-closed', 'rsvp-form', 'state-success', 'state-error'];
 
-  const ANSWER_LABELS = { yes: 'Igen', maybe: 'Talán', no: 'Nem' };
-  const SUCCESS_MESSAGES = {
-    yes: 'Nagyon örülünk, hogy velünk ünnepelsz! Minden tudnivalót megtalálsz az esküvő oldalán.',
-    maybe: 'Rögzítettük: talán. Ha eldöntötted, ezen a linken bármikor frissítheted a válaszod.',
-    no: 'Sajnáljuk, hogy nem tudsz részt venni. Ha változik a helyzet, ezen a linken módosíthatod a válaszod.',
+  // Texts set from script, per page language (<html lang="hu"> → docs/index.html, lang="en" → docs/en/index.html).
+  const STRINGS = {
+    hu: {
+      answers: { yes: 'Igen', maybe: 'Talán', no: 'Nem' },
+      success: {
+        yes: 'Nagyon örülünk, hogy velünk ünnepelsz! Minden tudnivalót megtalálsz az esküvő oldalán.',
+        maybe: 'Rögzítettük: talán. Ha eldöntötted, ezen a linken bármikor frissítheted a válaszod.',
+        no: 'Sajnáljuk, hogy nem tudsz részt venni. Ha változik a helyzet, ezen a linken módosíthatod a válaszod.',
+      },
+      errors: {
+        invalid: 'Kérjük, válaszd ki, hogy részt veszel-e.',
+        unknown_token: 'A meghívó linkje érvénytelen. Kérjük, nyisd meg közvetlenül az e-mailből.',
+        closed: 'A visszajelzési határidő lejárt.',
+      },
+      notConfigured: 'Az oldal még nincs beállítva (WEB_APP_URL a config.js-ben).',
+      sendFailed: 'Nem sikerült elküldeni. Kérjük, próbáld újra.',
+      offline: 'Nem sikerült kapcsolódni. Ellenőrizd az internetkapcsolatot, és próbáld újra.',
+      sending: 'Küldés…',
+      greeting: (name) => (name ? `Kedves ${name}!` : 'Kedves Vendégünk!'),
+      previous: (label) => `Korábbi válaszod: ${label}. Itt módosíthatod.`,
+      deadline: (text) => `Visszajelzési határidő: ${text}`,
+      pageTitle: (title) => `Visszajelzés – ${title}`,
+    },
+    en: {
+      answers: { yes: 'Yes', maybe: 'Maybe', no: 'No' },
+      success: {
+        yes: "We're so happy you'll celebrate with us! You'll find all the details on the wedding page.",
+        maybe: "Noted: maybe. Once you've decided, you can update your answer any time with this link.",
+        no: "We're sorry you can't make it. If anything changes, you can update your answer with this link.",
+      },
+      errors: {
+        invalid: 'Please let us know whether you can come.',
+        unknown_token: "This invitation link isn't valid. Please open it directly from the email.",
+        closed: 'The reply deadline has passed.',
+      },
+      notConfigured: 'This page is not set up yet (WEB_APP_URL in config.js).',
+      sendFailed: "Your reply couldn't be sent. Please try again.",
+      offline: "Couldn't connect. Check your internet connection and try again.",
+      sending: 'Sending…',
+      greeting: (name) => (name ? `Dear ${name},` : 'Dear guest,'),
+      previous: (label) => `Your previous answer: ${label}. You can change it here.`,
+    },
   };
-  const ERROR_MESSAGES = {
-    invalid: 'Kérjük, válaszd ki, hogy részt veszel-e.',
-    unknown_token: 'A meghívó linkje érvénytelen. Kérjük, nyisd meg közvetlenül az e-mailből.',
-    closed: 'A visszajelzési határidő lejárt.',
-  };
+  const lang = document.documentElement.lang === 'en' ? 'en' : 'hu';
+  const T = STRINGS[lang];
 
   const token = new URLSearchParams(window.location.search).get('t');
   const form = $('rsvp-form');
   const submitBtn = $('submit-btn');
+  const submitLabel = submitBtn.textContent;
   let guest = null;
 
   function show(id) {
@@ -80,7 +115,7 @@
     show('state-loading');
     if (!token) return show('state-invalid');
     if (!isConfigured()) {
-      $('error-message').textContent = 'Az oldal még nincs beállítva (WEB_APP_URL a config.js-ben).';
+      $('error-message').textContent = T.notConfigured;
       return show('state-error');
     }
     try {
@@ -97,24 +132,25 @@
 
   function render() {
     const ev = guest.event || {};
-    if (ev.title) {
-      $('event-title').textContent = ev.title;
-      document.title = `Visszajelzés – ${ev.title}`;
+    // Event texts in the Sheet are Hungarian; the English page keeps the header written in docs/en/index.html.
+    if (lang === 'hu') {
+      if (ev.title) {
+        $('event-title').textContent = ev.title;
+        document.title = T.pageTitle(ev.title);
+      }
+      setText('event-date', ev.dateText);
+      setText('event-location', ev.location);
+      setText('event-description', ev.description);
+      setText('deadline', ev.deadlineText ? T.deadline(ev.deadlineText) : '');
     }
-    setText('event-date', ev.dateText);
-    setText('event-location', ev.location);
-    setText('event-description', ev.description);
-    setText('deadline', ev.deadlineText ? `Visszajelzési határidő: ${ev.deadlineText}` : '');
     if (ev.contact) {
       document.querySelectorAll('.contact').forEach((el) => { el.textContent = ev.contact; });
     }
 
     if (guest.closed) return show('state-closed');
 
-    $('greeting').textContent = guest.name ? `Kedves ${guest.name}!` : 'Kedves Vendégünk!';
-    setText('previous-answer', guest.answer
-      ? `Korábbi válaszod: ${ANSWER_LABELS[guest.answer]}. Itt módosíthatod.`
-      : '');
+    $('greeting').textContent = T.greeting(guest.name);
+    setText('previous-answer', guest.answer ? T.previous(T.answers[guest.answer]) : '');
     if (guest.answer) {
       const radio = form.querySelector(`input[name="answer"][value="${guest.answer}"]`);
       if (radio) radio.checked = true;
@@ -128,7 +164,7 @@
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const checked = form.querySelector('input[name="answer"]:checked');
-    if (!checked) return setText('form-error', ERROR_MESSAGES.invalid);
+    if (!checked) return setText('form-error', T.errors.invalid);
     setText('form-error', '');
 
     const payload = {
@@ -140,7 +176,7 @@
     };
 
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Küldés…';
+    submitBtn.textContent = T.sending;
     try {
       const res = await fetch(cfg.WEB_APP_URL, {
         method: 'POST',
@@ -151,19 +187,19 @@
       const data = await res.json();
       if (!data.ok) {
         if (data.error === 'closed') return show('state-closed');
-        return setText('form-error', ERROR_MESSAGES[data.error] || 'Nem sikerült elküldeni. Kérjük, próbáld újra.');
+        return setText('form-error', T.errors[data.error] || T.sendFailed);
       }
       guest.answer = payload.answer;
       guest.comment = payload.comment;
       guest.questions = payload.questions;
-      $('success-message').textContent = SUCCESS_MESSAGES[payload.answer];
+      $('success-message').textContent = T.success[payload.answer];
       show('state-success');
     } catch (err) {
       console.error(err);
-      setText('form-error', 'Nem sikerült kapcsolódni. Ellenőrizd az internetkapcsolatot, és próbáld újra.');
+      setText('form-error', T.offline);
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Visszajelzés küldése';
+      submitBtn.textContent = submitLabel;
     }
   });
 

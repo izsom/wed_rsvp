@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Details – Sári and Zsombor's wedding</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Jost:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <!--
+    English version of docs/info.html – keep the two in sync when you edit the texts.
+    Push to main – GitHub Pages updates in a minute or two.
+  -->
+  <main class="card info">
+    <a class="lang-switch" href="../info.html" hreflang="hu" lang="hu">Magyar</a>
+    <header class="event">
+      <svg class="tendril" viewBox="0 0 240 56" aria-hidden="true">
+        <path class="stem" d="M8 36 C40 14 70 50 104 32 S160 10 196 26 C212 33 224 30 232 20"/>
+        <path class="stem" d="M104 32 c4 -10 16 -12 18 -4 c2 7 -8 9 -9 3"/>
+        <path class="leaf" d="M50 31 c5 -12 19 -15 27 -9 c-6 10 -19 13 -27 9z"/>
+        <path class="leaf" d="M158 19 c-1 -12 9 -19 19 -17 c-1 12 -9 18 -19 17z"/>
+        <g class="leaf">
+          <circle class="grape" cx="196" cy="33" r="3.2"/><circle class="grape" cx="203" cy="34" r="3.2"/>
+          <circle class="grape" cx="193" cy="39.5" r="3.2"/><circle class="grape" cx="200" cy="40.5" r="3.2"/>
+          <circle class="grape" cx="196.5" cy="46.5" r="3.2"/>
+        </g>
+      </svg>
+      <figure class="portrait">
+        <img src="../molo_vilagos.jpg" alt="Sári and Zsombor on a pier by Lake Balaton" width="856" height="1200">
+      </figure>
+      <p class="kicker">Details</p>
+      <h1>Sári and Zsombor's wedding</h1>
+      <p class="event-date">Saturday, 29 May 2027</p>
+    </header>
+
+    <!--
+    <section id="hirek" class="notice">
+      <h2>Latest news</h2>
+      <p><strong>4 October 2026</strong> [Any changes, such as a new time or venue, will be posted here.]</p>
+    </section>
+
+
+    <section id="program">
+      <h2>Programme</h2>
+      <ul class="schedule">
+        <li><span>15:00</span> Arrival and welcome</li>
+        <li><span>16:00</span> Ceremony</li>
+        <li><span>18:00</span> Dinner</li>
+        <li><span>21:00</span> Party</li>
+      </ul>
+    </section>
+    -->
+
+    <section id="helyszin">
+      <h2>Venue</h2>
+      <p>Koczor pince (Koczor winery)</p>
+      <p><a href="https://maps.google.com/?q=Koczor+pince+Balatonf%C3%BCred" target="_blank" rel="noopener">HU-8230 Balatonfüred, Bocsár dülő 0118/12</a></p>
+      <p>Parking is available at the venue</p>
+    </section>
+
+    <section id="dresscode">
+      <h2>Dress code</h2>
+      <p>We'd like to make the most of the venue's outdoor setting, so please choose an outfit you'll be comfortable in even if the evening turns cool!</p>
+    </section>
+
+    <!--
+    <section id="szallas">
+      <h2>Accommodation</h2>
+      <p>Recommended places to stay nearby, booking code …</p>
+    </section>
+
+
+    <section id="gyik">
+      <h2>Frequently asked questions</h2>
+      <details>
+        <summary>[Can I bring a plus-one?]</summary>
+        <p>[Answer]</p>
+      </details>
+      <details>
+        <summary>[When do I need to reply by?]</summary>
+        <p>[Answer]</p>
+      </details>
+    </section>
+  -->
+
+    <footer class="privacy">
+      You can reply using the personal link we sent you by email.
+      Questions? Write to us: <span class="contact"></span>
+    </footer>
+  </main>
+
+  <script src="../config.js"></script>
+  <script src="../lang.js"></script>
+  <script>
+    document.querySelectorAll('.contact').forEach((el) => { el.textContent = window.RSVP_CONFIG?.CONTACT_EMAIL || ''; });
+  </script>
+</body>
+</html>
