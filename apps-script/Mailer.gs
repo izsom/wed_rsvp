@@ -5,13 +5,114 @@
 
 const HU_MONTHS = ['január', 'február', 'március', 'április', 'május', 'június',
   'július', 'augusztus', 'szeptember', 'október', 'november', 'december'];
+const EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'];
 // Java 'u' pattern: 1 = Monday … 7 = Sunday
 const HU_WEEKDAYS = ['hétfő', 'kedd', 'szerda', 'csütörtök', 'péntek', 'szombat', 'vasárnap'];
+const EN_WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-const ANSWER_MESSAGES = {
-  yes: 'Nagyon örülünk, hogy velünk ünnepelsz! Minden tudnivalót megtalálsz az esküvő oldalán.',
-  maybe: 'Köszönjük a visszajelzést! Ha eldöntötted, az alábbi linken bármikor frissítheted a válaszod.',
-  no: 'Sajnáljuk, hogy nem tudsz részt venni. Ha mégis változna a helyzet, az alábbi linken módosíthatod a válaszod.',
+/**
+ * Email texts per guest language (Nyelv column). The HTML emails are the templates
+ * SaveTheDate / Confirmation (Hungarian) and SaveTheDate_EN / Confirmation_EN (English);
+ * these are the subjects, plain-text versions and calendar texts.
+ */
+const TEXTS = {
+  hu: {
+    templateSuffix: '',
+    guest: 'Vendégünk',
+    answers: { yes: 'Igen', maybe: 'Talán', no: 'Nem' },
+    answerMessages: {
+      yes: 'Nagyon örülünk, hogy velünk ünnepelsz! Minden tudnivalót megtalálsz az esküvő oldalán.',
+      maybe: 'Köszönjük a visszajelzést! Ha eldöntötted, az alábbi linken bármikor frissítheted a válaszod.',
+      no: 'Sajnáljuk, hogy nem tudsz részt venni. Ha mégis változna a helyzet, az alábbi linken módosíthatod a válaszod.',
+    },
+    stdSubject: (ev) => `Save the Date – ${ev.title}, ${ev.dateShort}`,
+    stdBody: (name, ev, link, infoLink) => [
+      `Kedves ${name}!`,
+      '',
+      `SAVE THE DATE: ${ev.title}`,
+      ev.dateText,
+      ev.location,
+      '',
+      ev.descriptionText,
+      '',
+      'Kérjük, jelezd vissza, hogy velünk ünnepelsz-e:',
+      link,
+      ev.deadlineText ? `Visszajelzési határidő: ${ev.deadlineText}` : '',
+      '',
+      `Program, helyszín és minden tudnivaló: ${infoLink}`,
+      '',
+      'A naptárbejegyzést csatoltuk (.ics).',
+    ],
+    confirmSubject: (ev) => `Visszajelzés rögzítve – ${ev.title}`,
+    confirmBody: (name, ev, answerLabel, answers, message, link, infoLink) => [
+      `Kedves ${name}!`,
+      '',
+      `Köszönjük a visszajelzésed! ${ev.title}, ${ev.dateText}`,
+      `Válaszod: ${answerLabel}`,
+      ...answers.map((a) => `${a.label}: ${a.value}`),
+      '',
+      message,
+      link,
+      '',
+      `Program, helyszín és minden tudnivaló: ${infoLink}`,
+    ],
+    calendarRsvp: 'Visszajelzés',
+    calendarInfo: 'Tudnivalók',
+  },
+  en: {
+    templateSuffix: '_EN',
+    guest: 'guest',
+    answers: { yes: 'Yes', maybe: 'Maybe', no: 'No' },
+    answerMessages: {
+      yes: "We're so happy you'll celebrate with us! You'll find all the details on the wedding page.",
+      maybe: "Thank you for your reply! Once you've decided, you can update your answer any time with the link below.",
+      no: "We're sorry you can't make it. If anything changes, you can update your answer with the link below.",
+    },
+    stdSubject: (ev) => `Save the Date – ${ev.title}, ${ev.dateShort}`,
+    stdBody: (name, ev, link, infoLink) => [
+      `Dear ${name},`,
+      '',
+      `SAVE THE DATE: ${ev.title}`,
+      ev.dateText,
+      ev.location,
+      '',
+      ev.descriptionText,
+      '',
+      'Please let us know whether you can celebrate with us:',
+      link,
+      ev.deadlineText ? `Please reply by ${ev.deadlineText}` : '',
+      '',
+      `Programme, venue and all details: ${infoLink}`,
+      '',
+      'The calendar entry is attached (.ics).',
+    ],
+    confirmSubject: (ev) => `Reply received – ${ev.title}`,
+    confirmBody: (name, ev, answerLabel, answers, message, link, infoLink) => [
+      `Dear ${name},`,
+      '',
+      `Thank you for your reply! ${ev.title}, ${ev.dateText}`,
+      `Your answer: ${answerLabel}`,
+      ...answers.map((a) => `${a.label}: ${a.value}`),
+      '',
+      message,
+      link,
+      '',
+      `Programme, venue and all details: ${infoLink}`,
+    ],
+    calendarRsvp: 'RSVP',
+    calendarInfo: 'Details',
+    // Answers are stored in Hungarian (Q_ column names, option values); the English confirmation translates them.
+    // A question or value missing here is shown as stored.
+    questionLabels: {
+      'Q_Kísérők': 'Guests you are bringing',
+      'Q_Morzsaparti': 'Sunday morning get-together',
+      'Q_Alvas': 'Accommodation needed',
+      'Q_Étkezés': 'Dietary requirements',
+      'Q_Allergia': 'Food allergies',
+    },
+    values: { Igen: 'Yes', Nem: 'No', Gluténmentes: 'Gluten-free', Laktózmentes: 'Lactose-free' },
+  },
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -30,7 +131,7 @@ function sendSaveTheDates() {
   let budget = Math.min(numberOr_(cfg.DAILY_LIMIT, 80), MailApp.getRemainingDailyQuota() - reserve);
 
   const { sheet, values, idx } = readGuests_();
-  const ics = buildIcs_(cfg);
+  const icsByLang = {};
   const result = { sent: 0, failed: 0, pending: 0, skipped: 0 };
 
   for (let i = 1; i < values.length; i++) {
@@ -45,7 +146,8 @@ function sendSaveTheDates() {
       continue;
     }
     try {
-      sendSaveTheDateEmail_(cfg, guest, guest.email, ics);
+      if (!icsByLang[guest.lang]) icsByLang[guest.lang] = buildIcs_(cfg, guest.lang);
+      sendSaveTheDateEmail_(cfg, guest, guest.email, icsByLang[guest.lang]);
       guest.set(COL.STD_SENT, new Date());
       result.sent++;
       budget--;
@@ -61,74 +163,52 @@ function sendSaveTheDates() {
 }
 
 function sendSaveTheDateEmail_(cfg, guest, to, ics) {
-  const ev = eventView_(cfg);
-  const link = rsvpLink_(cfg, guest.token);
-  const name = guest.name || 'Vendégünk';
+  const t = TEXTS[guest.lang];
+  const ev = eventView_(cfg, guest.lang);
+  const link = rsvpLink_(cfg, guest.token, guest.lang);
+  const infoLink = infoLink_(cfg, guest.lang);
+  const name = guest.name || t.guest;
 
-  const infoLink = infoLink_(cfg);
-  const htmlBody = renderTemplate_('SaveTheDate', {
-    name, ev, link, infoLink, gcalLink: gcalLink_(ev, link),
+  const htmlBody = renderTemplate_(`SaveTheDate${t.templateSuffix}`, {
+    name, ev, link, infoLink, gcalLink: gcalLink_(ev, link, guest.lang),
   });
-  const body = [
-    `Kedves ${name}!`,
-    '',
-    `SAVE THE DATE: ${ev.title}`,
-    ev.dateText,
-    ev.location,
-    '',
-    ev.descriptionText,
-    '',
-    'Kérjük, jelezd vissza, hogy velünk ünnepelsz-e:',
-    link,
-    ev.deadlineText ? `Visszajelzési határidő: ${ev.deadlineText}` : '',
-    '',
-    `Program, helyszín és minden tudnivaló: ${infoLink}`,
-    '',
-    'A naptárbejegyzést csatoltuk (.ics).',
-  ].join('\n');
-
   sendMail_(cfg, {
     to,
-    subject: `Save the Date – ${ev.title}, ${ev.dateShort}`,
+    subject: t.stdSubject(ev),
     htmlBody,
-    body,
+    body: t.stdBody(name, ev, link, infoLink).join('\n'),
     attachments: [ics],
   });
 }
 
 function sendConfirmationEmail_(cfg, guest, answerKey, comment, questions) {
-  const ev = eventView_(cfg);
-  const link = rsvpLink_(cfg, guest.token);
-  const name = guest.name || 'Vendégünk';
-  const answerLabel = ANSWERS[answerKey];
-  const message = ANSWER_MESSAGES[answerKey];
-  const infoLink = infoLink_(cfg);
-  // Question columns are labelled by their header without the prefix, e.g. "Q_Étkezés" → "Étkezés".
+  const t = TEXTS[guest.lang];
+  const ev = eventView_(cfg, guest.lang);
+  const link = rsvpLink_(cfg, guest.token, guest.lang);
+  const infoLink = infoLink_(cfg, guest.lang);
+  const name = guest.name || t.guest;
+  const answerLabel = t.answers[answerKey];
+  const message = t.answerMessages[answerKey];
+  // Question columns are labelled by their header without the prefix ("Q_Étkezés" → "Étkezés"),
+  // or by TEXTS.en.questionLabels in English emails.
   const answers = Object.keys(questions)
-    .map((col) => ({ label: col.slice(QUESTION_PREFIX.length), value: questions[col].replace(/^'/, '') }))
+    .map((col) => {
+      const value = questions[col].replace(/^'/, '');
+      return {
+        label: (t.questionLabels && t.questionLabels[col]) || col.slice(QUESTION_PREFIX.length),
+        value: (t.values && t.values[value]) || value,
+      };
+    })
     .filter((a) => a.value);
 
-  const htmlBody = renderTemplate_('Confirmation', {
+  const htmlBody = renderTemplate_(`Confirmation${t.templateSuffix}`, {
     name, ev, link, infoLink, answerLabel, answers, message, comment: comment.replace(/^'/, ''),
   });
-  const body = [
-    `Kedves ${name}!`,
-    '',
-    `Köszönjük a visszajelzésed! ${ev.title}, ${ev.dateText}`,
-    `Válaszod: ${answerLabel}`,
-    ...answers.map((a) => `${a.label}: ${a.value}`),
-    '',
-    message,
-    link,
-    '',
-    `Program, helyszín és minden tudnivaló: ${infoLink}`,
-  ].join('\n');
-
   sendMail_(cfg, {
     to: guest.email,
-    subject: `Visszajelzés rögzítve – ${ev.title}`,
+    subject: t.confirmSubject(ev),
     htmlBody,
-    body,
+    body: t.confirmBody(name, ev, answerLabel, answers, message, link, infoLink).join('\n'),
   });
 }
 
@@ -146,45 +226,60 @@ function renderTemplate_(file, vars) {
   return template.evaluate().getContent();
 }
 
-function rsvpLink_(cfg, token) {
-  const base = String(cfg.RSVP_BASE_URL || '').trim();
-  if (!base) throw new Error('RSVP_BASE_URL nincs beállítva a Beállítások lapon.');
-  return `${base}${base.includes('?') ? '&' : '?'}t=${encodeURIComponent(token)}`;
+/** Folder of the RSVP site per language: …/wed_rsvp/ (Hungarian) or …/wed_rsvp/en/ (English). */
+function siteBase_(cfg, lang) {
+  const base = String(cfg.RSVP_BASE_URL || '').trim().split('?')[0]
+    .replace(/[^/]*\.html$/, '').replace(/\/?$/, '/');
+  if (base === '/') throw new Error('RSVP_BASE_URL nincs beállítva a Beállítások lapon.');
+  return lang === 'en' ? `${base}en/` : base;
 }
 
-/** The info page lives next to the RSVP page: …/own_rsvp/ → …/own_rsvp/info.html */
-function infoLink_(cfg) {
-  const base = rsvpLink_(cfg, '').split('?')[0].replace(/[^/]*\.html$/, '');
-  return `${base.replace(/\/?$/, '/')}info.html`;
+function rsvpLink_(cfg, token, lang) {
+  return `${siteBase_(cfg, lang)}?t=${encodeURIComponent(token)}`;
+}
+
+function infoLink_(cfg, lang) {
+  return `${siteBase_(cfg, lang)}info.html`;
 }
 
 // ---------------------------------------------------------------------------
 // Event formatting
 // ---------------------------------------------------------------------------
 
-function eventView_(cfg) {
+/** Event texts in the guest's language; English falls back to the Hungarian setting when no *_EN value is set. */
+function eventView_(cfg, lang) {
+  const en = lang === 'en';
   const tz = eventTimeZone_(cfg);
   const start = toDate_(cfg.EVENT_START);
   if (!start) throw new Error('EVENT_START hiányzik vagy érvénytelen a Beállítások lapon.');
   const end = new Date(start.getTime() + CALENDAR_DURATION_HOURS * 3600 * 1000);
-  // Date only, e.g. "2027. május 29., szombat" (the time is still used for the calendar entry).
-  const dateText = formatHuDate_(start, tz);
-
-  const descriptionText = String(cfg.EVENT_DESCRIPTION || '').trim();
+  const formatDate = en ? formatEnDate_ : formatHuDate_;
+  const descriptionText = String((en && cfg.EVENT_DESCRIPTION_EN) || cfg.EVENT_DESCRIPTION || '').trim();
   const deadline = toDate_(cfg.RSVP_DEADLINE);
+  const day = Utilities.formatDate(start, tz, 'd');
+  const month = Number(Utilities.formatDate(start, tz, 'M')) - 1;
+  const year = Utilities.formatDate(start, tz, 'yyyy');
 
   return {
-    title: String(cfg.EVENT_TITLE || 'Esküvő').trim(),
+    title: String((en && cfg.EVENT_TITLE_EN) || cfg.EVENT_TITLE || (en ? 'Wedding' : 'Esküvő')).trim(),
     location: String(cfg.EVENT_LOCATION || '').trim(),
     start,
     end,
     tz,
-    dateText,
-    dateShort: `${Utilities.formatDate(start, tz, 'yyyy')}. ${HU_MONTHS[Number(Utilities.formatDate(start, tz, 'M')) - 1]} ${Utilities.formatDate(start, tz, 'd')}.`,
+    // Date only, e.g. "2027. május 29., szombat" / "Saturday, 29 May 2027" (the time is used for the calendar entry).
+    dateText: formatDate(start, tz),
+    dateShort: en ? `${day} ${EN_MONTHS[month]} ${year}` : `${year}. ${HU_MONTHS[month]} ${day}.`,
     descriptionText,
     descriptionHtml: escapeHtml_(descriptionText).replace(/\r?\n/g, '<br>'),
-    deadlineText: deadline ? formatHuDate_(deadline, tz) : '',
+    deadlineText: deadline ? formatDate(deadline, tz) : '',
   };
+}
+
+/** e.g. "Wednesday, 20 January 2027" */
+function formatEnDate_(date, tz) {
+  const weekday = EN_WEEKDAYS[Number(Utilities.formatDate(date, tz, 'u')) - 1];
+  const month = EN_MONTHS[Number(Utilities.formatDate(date, tz, 'M')) - 1];
+  return `${weekday}, ${Utilities.formatDate(date, tz, 'd')} ${month} ${Utilities.formatDate(date, tz, 'yyyy')}`;
 }
 
 /** e.g. "2027. január 20., szerda" */
@@ -210,12 +305,12 @@ function utcStamp_(date) {
   return Utilities.formatDate(date, 'UTC', "yyyyMMdd'T'HHmmss'Z'");
 }
 
-function gcalLink_(ev, rsvpLink) {
+function gcalLink_(ev, rsvpLink, lang) {
   const params = {
     action: 'TEMPLATE',
     text: ev.title,
     dates: `${utcStamp_(ev.start)}/${utcStamp_(ev.end)}`,
-    details: `${ev.descriptionText}\n\nVisszajelzés: ${rsvpLink}`.trim(),
+    details: `${ev.descriptionText}\n\n${TEXTS[lang].calendarRsvp}: ${rsvpLink}`.trim(),
     location: ev.location,
   };
   const query = Object.keys(params)
@@ -224,9 +319,9 @@ function gcalLink_(ev, rsvpLink) {
   return `https://calendar.google.com/calendar/render?${query}`;
 }
 
-/** One .ics blob shared by all guests (no personal data inside). */
-function buildIcs_(cfg) {
-  const ev = eventView_(cfg);
+/** One .ics blob per language, shared by all guests of that language (no personal data inside). */
+function buildIcs_(cfg, lang) {
+  const ev = eventView_(cfg, lang);
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -239,7 +334,7 @@ function buildIcs_(cfg) {
     `DTSTART:${utcStamp_(ev.start)}`,
     `DTEND:${utcStamp_(ev.end)}`,
     `SUMMARY:${escapeIcs_(ev.title)}`,
-    `DESCRIPTION:${escapeIcs_(`${ev.descriptionText}\n\nTudnivalók: ${infoLink_(cfg)}`.trim())}`,
+    `DESCRIPTION:${escapeIcs_(`${ev.descriptionText}\n\n${TEXTS[lang].calendarInfo}: ${infoLink_(cfg, lang)}`.trim())}`,
     ev.location ? `LOCATION:${escapeIcs_(ev.location)}` : '',
     'END:VEVENT',
     'END:VCALENDAR',

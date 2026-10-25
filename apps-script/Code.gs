@@ -18,6 +18,8 @@ const COL = {
   COMMENT: 'Megjegyzés',
   ANSWERED_AT: 'Válasz_Időpont',
   CONFIRM_SENT: 'Visszaigazolás_Kiküldve',
+  // Optional: "EN" (or "English"/"angol") = English emails + docs/en/ pages; empty or anything else = Hungarian.
+  LANG: 'Nyelv',
 };
 
 const GUEST_HEADERS = [
@@ -53,8 +55,9 @@ function doGet(e) {
     answer: answerKey_(guest.answer),
     comment: guest.comment,
     questions: guest.questions,
+    lang: guest.lang,
     closed: isClosed_(cfg),
-    event: eventForClient_(cfg),
+    event: eventForClient_(cfg, guest.lang),
   });
 }
 
@@ -164,6 +167,7 @@ function guestFromRow_(sheet, idx, values, i) {
     stdSent: row[idx[COL.STD_SENT]],
     answer: String(row[idx[COL.ANSWER]]).trim(),
     comment: String(row[idx[COL.COMMENT]]),
+    lang: idx[COL.LANG] === undefined ? 'hu' : langOf_(row[idx[COL.LANG]]),
     questions,
     set(col, value) {
       sheet.getRange(rowNumber, idx[col] + 1).setValue(value);
@@ -201,6 +205,11 @@ function json_(obj) {
 function cleanToken_(value) {
   const token = String(value || '').trim();
   return /^[A-Za-z0-9_-]{6,64}$/.test(token) ? token : '';
+}
+
+/** 'en' for "EN" / "English" / "angol" (any case), otherwise 'hu'. */
+function langOf_(value) {
+  return /^(en|angol)/i.test(String(value).trim()) ? 'en' : 'hu';
 }
 
 function answerKey_(label) {
@@ -241,8 +250,8 @@ function isClosed_(cfg) {
   return Date.now() >= end;
 }
 
-function eventForClient_(cfg) {
-  const ev = eventView_(cfg);
+function eventForClient_(cfg, lang) {
+  const ev = eventView_(cfg, lang);
   return {
     title: ev.title,
     dateText: ev.dateText,

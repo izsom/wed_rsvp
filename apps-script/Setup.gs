@@ -31,7 +31,7 @@ function setupSheets() {
   if (!ss.getSheetByName(SHEETS.GUESTS)) {
     const sheet = ss.insertSheet(SHEETS.GUESTS);
     // Example question columns, matching the example fields in docs/index.html.
-    const headers = GUEST_HEADERS.concat([PLUS_ONES_COL, `${QUESTION_PREFIX}Étkezés`, `${QUESTION_PREFIX}Allergia`]);
+    const headers = GUEST_HEADERS.concat([COL.LANG, PLUS_ONES_COL, `${QUESTION_PREFIX}Étkezés`, `${QUESTION_PREFIX}Allergia`]);
     styleHeader_(sheet.getRange(1, 1, 1, headers.length).setValues([headers]));
     sheet.getRange(2, 2, 1, 2).setValues([['Teszt Elek', Session.getEffectiveUser().getEmail()]]);
     sheet.setFrozenRows(1);
@@ -41,6 +41,9 @@ function setupSheets() {
         .requireValueInList(Object.values(ANSWERS), true)
         .setAllowInvalid(false)
         .build()
+    );
+    sheet.getRange(2, headers.indexOf(COL.LANG) + 1, sheet.getMaxRows() - 1, 1).setDataValidation(
+      SpreadsheetApp.newDataValidation().requireValueInList(['HU', 'EN'], true).build()
     );
     [COL.STD_SENT, COL.ANSWERED_AT, COL.CONFIRM_SENT].forEach((h) => {
       sheet.getRange(2, GUEST_HEADERS.indexOf(h) + 1, sheet.getMaxRows() - 1, 1)
@@ -58,6 +61,8 @@ function setupSheets() {
       ['EVENT_LOCATION', 'Helyszín neve, 1234 Város, Fő utca 1.', 'Helyszín és cím (e-mailek, naptár, oldal)'],
       ['TIMEZONE', 'Europe/Vienna', 'Az esküvő időzónája'],
       ['EVENT_DESCRIPTION', 'Összeházasodunk! Tartsd szabadon a napot, szeretnénk, ha velünk ünnepelnél.', 'Rövid leírás (több sor is lehet)'],
+      ['EVENT_TITLE_EN', "Anna & Péter's wedding", 'Az esküvő neve angolul (Nyelv = EN vendégeknek)'],
+      ['EVENT_DESCRIPTION_EN', "We're getting married! Please save the date – we'd love you to celebrate with us.", 'Leírás angolul (Nyelv = EN vendégeknek)'],
       ['RSVP_DEADLINE', new Date(2027, 2, 31), 'Visszajelzési határidő (üresen hagyható)'],
       ['RSVP_BASE_URL', 'https://FELHASZNALONEV.github.io/own_rsvp/', 'A GitHub Pages oldal címe'],
       ['SENDER_NAME', 'Anna & Péter', 'Feladó neve az e-mailekben'],
@@ -68,7 +73,7 @@ function setupSheets() {
     sheet.getRange(1, 1, rows.length, 3).setValues(rows);
     styleHeader_(sheet.getRange(1, 1, 1, 3));
     sheet.getRange('B3').setNumberFormat('yyyy-mm-dd hh:mm');
-    sheet.getRange('B7').setNumberFormat('yyyy-mm-dd');
+    sheet.getRange('B9').setNumberFormat('yyyy-mm-dd');
     sheet.setFrozenRows(1);
     sheet.autoResizeColumns(1, 3);
     created.push(SHEETS.CONFIG);
@@ -110,23 +115,28 @@ function generateTokens() {
   SpreadsheetApp.getUi().alert(`${count} új token generálva.`);
 }
 
-/** Sends the save-the-date for the first guest with a token to your own address (row is not marked as sent). */
+/**
+ * Sends the save-the-date to your own address, once per language: for the first guest with a token
+ * of each language in the Nyelv column (rows are not marked as sent).
+ */
 function testSend() {
   const ui = SpreadsheetApp.getUi();
   const { sheet, values, idx } = readGuests_();
-  let guest = null;
-  for (let i = 1; i < values.length && !guest; i++) {
+  const byLang = {};
+  for (let i = 1; i < values.length; i++) {
     const g = guestFromRow_(sheet, idx, values, i);
-    if (g.token) guest = g;
+    if (g.token && !byLang[g.lang]) byLang[g.lang] = g;
   }
-  if (!guest) {
+  const guests = Object.values(byLang);
+  if (!guests.length) {
     ui.alert('Nincs tokennel rendelkező vendég. Futtasd előbb: Tokenek generálása.');
     return;
   }
   const me = Session.getEffectiveUser().getEmail();
   const cfg = getConfig_();
-  sendSaveTheDateEmail_(cfg, guest, me, buildIcs_(cfg));
-  ui.alert(`Teszt e-mail elküldve ide: ${me}\n(${guest.name} linkjével: ${rsvpLink_(cfg, guest.token)})`);
+  guests.forEach((g) => sendSaveTheDateEmail_(cfg, g, me, buildIcs_(cfg, g.lang)));
+  ui.alert(`Teszt e-mail elküldve ide: ${me}\n` +
+    guests.map((g) => `${g.lang.toUpperCase()}: ${g.name} linkjével: ${rsvpLink_(cfg, g.token, g.lang)}`).join('\n'));
 }
 
 function menuSendBatch() {

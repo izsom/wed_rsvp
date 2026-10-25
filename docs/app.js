@@ -5,7 +5,8 @@
   const $ = (id) => document.getElementById(id);
   const STATES = ['state-loading', 'state-invalid', 'state-closed', 'rsvp-form', 'state-success', 'state-error'];
 
-  // Texts set from script, per page language (<html lang="hu"> → docs/index.html, lang="en" → docs/en/index.html).
+  // Texts set from script, per page language (<html lang="hu"> → docs/index.html, lang="en" → docs/en/index.html,
+  // the page English guests' links point to).
   const STRINGS = {
     hu: {
       answers: { yes: 'Igen', maybe: 'Talán', no: 'Nem' },
@@ -46,6 +47,8 @@
       sending: 'Sending…',
       greeting: (name) => (name ? `Dear ${name},` : 'Dear guest,'),
       previous: (label) => `Your previous answer: ${label}. You can change it here.`,
+      deadline: (text) => `Please reply by ${text}`,
+      pageTitle: (title) => `RSVP – ${title}`,
     },
   };
   const lang = document.documentElement.lang === 'en' ? 'en' : 'hu';
@@ -132,17 +135,15 @@
 
   function render() {
     const ev = guest.event || {};
-    // Event texts in the Sheet are Hungarian; the English page keeps the header written in docs/en/index.html.
-    if (lang === 'hu') {
-      if (ev.title) {
-        $('event-title').textContent = ev.title;
-        document.title = T.pageTitle(ev.title);
-      }
-      setText('event-date', ev.dateText);
-      setText('event-location', ev.location);
-      setText('event-description', ev.description);
-      setText('deadline', ev.deadlineText ? T.deadline(ev.deadlineText) : '');
+    // The backend sends the event texts in the guest's language (Nyelv column), matching this page.
+    if (ev.title) {
+      $('event-title').textContent = ev.title;
+      document.title = T.pageTitle(ev.title);
     }
+    setText('event-date', ev.dateText);
+    setText('event-location', ev.location);
+    setText('event-description', ev.description);
+    setText('deadline', ev.deadlineText ? T.deadline(ev.deadlineText) : '');
     if (ev.contact) {
       document.querySelectorAll('.contact').forEach((el) => { el.textContent = ev.contact; });
     }

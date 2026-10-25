@@ -12,12 +12,11 @@
 </head>
 <body>
   <!--
-    English version of docs/index.html – keep both in sync (same ids and field names).
-    The header below is written here, not loaded from the Sheet (the Sheet texts are Hungarian):
-    update it if you change EVENT_TITLE, EVENT_START, EVENT_DESCRIPTION or RSVP_DEADLINE.
+    English RSVP page – the link sent to guests whose Nyelv column is "EN".
+    Keep it in sync with docs/index.html (same ids and Q_ field names).
+    Title, date, description and deadline are filled from the Sheet (EVENT_TITLE_EN, EVENT_DESCRIPTION_EN …).
   -->
   <main class="card">
-    <a class="lang-switch" href="../" hreflang="hu" lang="hu">Magyar</a>
     <header class="event">
       <svg class="tendril" viewBox="0 0 240 56" aria-hidden="true">
         <path class="stem" d="M8 36 C40 14 70 50 104 32 S160 10 196 26 C212 33 224 30 232 20"/>
@@ -34,10 +33,10 @@
         <img src="../selfie_eljegyzes.jpg" alt="Sári and Zsombor's engagement selfie by the lake" width="856" height="1200">
       </figure>
       <p class="kicker">Save the date</p>
-      <h1 id="event-title">Sári and Zsombor's wedding</h1>
-      <p id="event-date" class="event-date">Saturday, 29 May 2027</p>
+      <h1 id="event-title">Wedding</h1>
+      <p id="event-date" class="event-date" hidden></p>
       <p id="event-location" class="event-kind" hidden></p>
-      <p id="event-description" class="event-description">We warmly invite you to our wedding. Please use this page to send us your reply, so we can start planning. The invitations will follow soon.</p>
+      <p id="event-description" class="event-description" hidden></p>
       <p class="info-link"><a href="info.html">Programme, venue and details</a></p>
     </header>
 
@@ -121,7 +120,7 @@
 
       <p id="form-error" class="error" role="alert" hidden></p>
       <button type="submit" id="submit-btn">Send my reply</button>
-      <p id="deadline" class="muted small">Please reply by Tuesday, 15 December 2026.</p>
+      <p id="deadline" class="muted small" hidden></p>
     </form>
 
     <section id="state-success" class="state" hidden>
@@ -149,6 +148,5 @@
 
   <script src="../config.js"></script>
   <script src="../app.js"></script>
-  <script src="../lang.js"></script>
 </body>
 </html>
