@@ -22,7 +22,7 @@ There is no local build, lint, or test. Changes only take effect once deployed:
 
 ## Architecture
 
-**Flow:** `sendSaveTheDates()` emails each guest a personal link `RSVP_BASE_URL?t=TOKEN`. The page calls `doGet(?t=)` to get the name, current answer, and event info, then `doPost` to save the answer. Saving also sends a confirmation email.
+**Flow:** `sendSaveTheDates()` emails each guest a personal link `RSVP_BASE_URL?t=TOKEN`. The page calls `doGet(?t=)` to get the name, current answer, and event info, then `doPost` to save the answer and the (required, editable) email field, written back to the `Email` column. Guests whose link was shared in a chat start with an empty `Email`. Saving also sends a confirmation email to that address, and fills an empty `STD_Kiküldve` so the mail merge never sends them a save-the-date afterwards.
 
 Apps Script files share one global scope. There are no imports, and functions in any `.gs` file can call each other:
 - `Code.gs`: `doGet`/`doPost`, Sheet access helpers, and shared constants (`SHEETS`, `COL`, `GUEST_HEADERS`, `ANSWERS`). Helpers with a trailing `_` are private, so they can't be called from the menu or `google.script.run`.

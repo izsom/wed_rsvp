@@ -4,6 +4,7 @@
   const cfg = window.RSVP_CONFIG || {};
   const $ = (id) => document.getElementById(id);
   const STATES = ['state-loading', 'state-invalid', 'state-closed', 'rsvp-form', 'state-success', 'state-error'];
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // same as EMAIL_RE in apps-script/Mailer.gs
 
   // Texts set from script, per page language (<html lang="hu"> → docs/index.html, lang="en" → docs/en/index.html,
   // the page English guests' links point to).
@@ -19,6 +20,7 @@
         invalid: 'Kérjük, válaszd ki, hogy részt veszel-e.',
         unknown_token: 'A meghívó linkje érvénytelen. Kérjük, nyisd meg közvetlenül az e-mailből.',
         closed: 'A visszajelzési határidő lejárt.',
+        invalid_email: 'Kérjük, adj meg egy érvényes e-mail címet – ide küldjük a visszaigazolást.',
         busy: 'Most sokan válaszolnak egyszerre. Kérjük, várj pár másodpercet, és küldd el újra.',
       },
       notConfigured: 'Az oldal még nincs beállítva (WEB_APP_URL a config.js-ben).',
@@ -29,6 +31,7 @@
       previous: (label) => `Korábbi válaszod: ${label}. Itt módosíthatod.`,
       deadline: (text) => `Visszajelzési határidő: ${text}`,
       pageTitle: (title) => `Visszajelzés – ${title}`,
+      sentTo: 'Visszaigazolást küldtünk ide: ',
     },
     en: {
       answers: { yes: 'Yes', maybe: 'Maybe', no: 'No' },
@@ -41,6 +44,7 @@
         invalid: 'Please let us know whether you can come.',
         unknown_token: "This invitation link isn't valid. Please open it directly from the email.",
         closed: 'The reply deadline has passed.',
+        invalid_email: "Please enter a valid email address – we'll send your confirmation there.",
         busy: 'Lots of people are replying right now. Please wait a few seconds and send it again.',
       },
       notConfigured: 'This page is not set up yet (WEB_APP_URL in config.js).',
@@ -51,6 +55,7 @@
       previous: (label) => `Your previous answer: ${label}. You can change it here.`,
       deadline: (text) => `Please reply by ${text}`,
       pageTitle: (title) => `RSVP – ${title}`,
+      sentTo: "We've sent a confirmation to ",
     },
   };
   const lang = document.documentElement.lang === 'en' ? 'en' : 'hu';
@@ -158,6 +163,7 @@
       const radio = form.querySelector(`input[name="answer"][value="${guest.answer}"]`);
       if (radio) radio.checked = true;
     }
+    $('email').value = guest.email || '';
     $('comment').value = guest.comment || '';
     fillQuestions(guest.questions || {});
     updateConditional();
@@ -168,11 +174,17 @@
     e.preventDefault();
     const checked = form.querySelector('input[name="answer"]:checked');
     if (!checked) return setText('form-error', T.errors.invalid);
+    const email = $('email').value.trim();
+    if (!EMAIL_RE.test(email)) {
+      $('email').focus();
+      return setText('form-error', T.errors.invalid_email);
+    }
     setText('form-error', '');
 
     const payload = {
       token,
       answer: checked.value,
+      email,
       comment: $('comment').value.trim(),
       questions: readQuestions(),
       website: $('website').value,
@@ -193,9 +205,14 @@
         return setText('form-error', T.errors[data.error] || T.sendFailed);
       }
       guest.answer = payload.answer;
+      guest.email = email;
       guest.comment = payload.comment;
       guest.questions = payload.questions;
       $('success-message').textContent = T.success[payload.answer];
+      // Show where the confirmation went, so a typo is easy to spot (and fix via "change answer").
+      const strong = document.createElement('strong');
+      strong.textContent = email;
+      $('success-email').replaceChildren(T.sentTo, strong, '.');
       show('state-success');
     } catch (err) {
       console.error(err);

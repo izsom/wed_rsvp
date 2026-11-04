@@ -109,6 +109,10 @@
         <input id="q-allergy" name="Q_Allergia" type="text" maxlength="200">
       </div>
 
+      <!-- Prefilled from the Sheet's Email column; guests who got the link in a chat type it in. Saved on submit. -->
+      <label for="email" class="field-label">Your email address <span class="muted">(we'll send your confirmation here)</span></label>
+      <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
+
       <label for="comment" class="field-label">Comments or questions <span class="muted">(optional)</span></label>
       <textarea id="comment" name="comment" rows="4" maxlength="1000"></textarea>
 
@@ -126,7 +130,7 @@
     <section id="state-success" class="state" hidden>
       <h2>Thank you!</h2>
       <p id="success-message"></p>
-      <p class="muted small">We've sent you a confirmation by email.</p>
+      <p id="success-email" class="muted small">We've sent you a confirmation by email.</p>
       <button type="button" id="change-btn" class="secondary">Change my answer</button>
     </section>
 

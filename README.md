@@ -23,7 +23,7 @@ Sheet ──Apps Script── sendSaveTheDates() ──► Gmail ──► guest
 1. In the Apps Script editor, replace the contents of `Code`, `Mailer`, `Setup`, `Confirmation` and `SaveTheDate` with the files from `apps-script/`, and create the HTML files `SaveTheDate_EN` and `Confirmation_EN` from the files of the same name.
 2. **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy.** Saving alone does not update the live Web App.
 3. In **Beállítások**, add a row with key `EVENT_LOCATION` and the venue name + address as its value (shown in the emails, the calendar entry and on the RSVP page). Update `EVENT_TITLE`, `EVENT_DESCRIPTION` and `SENDER_NAME` for the wedding if they still have the old texts.
-4. In **Vendégek**, add a column header for each question you want, e.g. `Q_Kísérők`, `Q_Étkezés` and `Q_Allergia` for the example fields. See [RSVP questions](#rsvp-questions). Replace the `Név` column with two columns, `Vezetéknév` (surname) and `Keresztnév` (first name); the emails and the page greet guests by first name only. Optional: give row 1 of each tab the green header look of new Sheets (select the row → fill colour `#3d5e45`, white bold text).
+4. In **Vendégek**, add a column header for each question you want, e.g. `Q_Kísérők`, `Q_Étkezés` and `Q_Allergia` for the example fields. See [RSVP questions](#rsvp-questions). The RSVP form now also asks for or confirms the guest's email address (see [Guests without an email address](#guests-without-an-email-address-link-sent-in-a-chat)); this needs the new `Code.gs` deployed and `docs/` pushed. Replace the `Név` column with two columns, `Vezetéknév` (surname) and `Keresztnév` (first name); the emails and the page greet guests by first name only. Optional: give row 1 of each tab the green header look of new Sheets (select the row → fill colour `#3d5e45`, white bold text).
 5. Adjust the questions in `docs/index.html` and fill in `docs/info.html`. See [Info page](#info-page).
 6. If you change the questions, update the privacy note at the bottom of `docs/index.html` to match (see [Limits & notes](#limits--notes)).
 7. Push to `main`, then repeat the end-to-end test ([step 4](#4-test-end-to-end)).
@@ -83,6 +83,13 @@ Changes in the Sheet take effect immediately. Changes in `docs/` go live a minut
 - For a big list: **RSVP → Napi automatikus küldés bekapcsolása** runs the batch every day ~9:00 and switches itself off once everyone has been sent.
 - **RSVP → Állapot / kvóta** shows sent / pending / answer counts.
 - Problems are written to the **Napló** tab.
+
+### Guests without an email address (link sent in a chat)
+- Leave their `Email` cell empty. The mail merge skips them (counted as *Kihagyva*, skipped), so you send their personal link yourself, e.g. via WhatsApp or Messenger. To build the links in the Sheet, add a helper column with a formula like the one below. Adjust the column letters to your sheet: here `A` = Token, `J` = Nyelv.
+  `="https://izsom.github.io/wed_rsvp/"&IF(UPPER(J2)="EN","en/","")&"?t="&A2`
+- The RSVP form has a required email field: prefilled from the `Email` cell when you know the address, empty otherwise. Guests can change it. On submit, the address is saved to the `Email` cell and the confirmation goes there.
+- When the confirmation is sent, an empty `STD_Kiküldve` is filled in too, so a guest who already replied never gets a late save-the-date.
+- The thank-you screen shows the address the confirmation went to, so guests can spot a typo and fix it with *Válasz módosítása* (change answer). A mistyped address that doesn't exist bounces back to your Gmail inbox ("Mail Delivery Subsystem"). Correct the `Email` cell then.
 
 ## RSVP questions
 Besides yes/no/maybe and the comment, the form can ask any extra questions:

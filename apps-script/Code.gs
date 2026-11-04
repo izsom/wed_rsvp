@@ -53,6 +53,7 @@ function doGet(e) {
   return json_({
     ok: true,
     name: guest.firstName,
+    email: guest.email,
     answer: answerKey_(guest.answer),
     comment: guest.comment,
     questions: guest.questions,
@@ -62,7 +63,7 @@ function doGet(e) {
   });
 }
 
-/** POST {token, answer, comment, questions: {Q_…: value}, website} (sent as text/plain to avoid a CORS preflight). */
+/** POST {token, answer, email, comment, questions: {Q_…: value}, website} (sent as text/plain to avoid a CORS preflight). */
 function doPost(e) {
   let data;
   try {
@@ -80,6 +81,9 @@ function doPost(e) {
   const token = cleanToken_(data.token);
   const answer = ANSWERS[data.answer];
   if (!token || !answer) return json_({ ok: false, error: 'invalid' });
+  // The form always sends the address: prefilled from the Sheet, or typed in by guests who got the link in a chat.
+  const email = cleanInput_(data.email).slice(0, 254);
+  if (!EMAIL_RE.test(email)) return json_({ ok: false, error: 'invalid_email' });
 
   const cfg = getConfig_();
   if (isClosed_(cfg)) return json_({ ok: false, error: 'closed' });
@@ -98,6 +102,8 @@ function doPost(e) {
     guest = findGuest_(token);
     if (!guest) return json_({ ok: false, error: 'unknown_token' });
     const updates = { [COL.ANSWER]: answer, [COL.COMMENT]: comment, [COL.ANSWERED_AT]: new Date() };
+    if (email !== guest.email) updates[COL.EMAIL] = email; // only when changed, keeps the setMany span short
+    guest.email = email;
     Object.keys(guest.questions)
       .filter((col) => Object.prototype.hasOwnProperty.call(posted, col))
       .forEach((col) => {
@@ -115,7 +121,11 @@ function doPost(e) {
   try {
     if (guest.email) {
       sendConfirmationEmail_(cfg, guest, data.answer, comment, guest.questions);
-      guest.set(COL.CONFIRM_SENT, new Date());
+      const now = new Date();
+      guest.set(COL.CONFIRM_SENT, now);
+      // Guests who got the link in a chat have no STD_Kiküldve; mark it so the mail merge never
+      // sends them a save-the-date after they've already replied.
+      if (!guest.stdSent) guest.set(COL.STD_SENT, now);
     }
   } catch (err) {
     log_('confirm_error', token, String(err));
