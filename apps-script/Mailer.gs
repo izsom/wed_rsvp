@@ -118,7 +118,7 @@ const TEXTS = {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Only EVENT_START is configured; calendar entries (.ics / Google Calendar) need an end, so they get this length.
-const CALENDAR_DURATION_HOURS = 10;
+const CALENDAR_DURATION_HOURS = 12;
 
 /**
  * Sends the save-the-date to every guest without an STD_Kiküldve timestamp,
@@ -167,7 +167,7 @@ function sendSaveTheDateEmail_(cfg, guest, to, ics) {
   const ev = eventView_(cfg, guest.lang);
   const link = rsvpLink_(cfg, guest.token, guest.lang);
   const infoLink = infoLink_(cfg, guest.lang);
-  const name = guest.name || t.guest;
+  const name = guest.firstName || t.guest;
 
   const htmlBody = renderTemplate_(`SaveTheDate${t.templateSuffix}`, {
     name, ev, link, infoLink, gcalLink: gcalLink_(ev, link, guest.lang),
@@ -186,7 +186,7 @@ function sendConfirmationEmail_(cfg, guest, answerKey, comment, questions) {
   const ev = eventView_(cfg, guest.lang);
   const link = rsvpLink_(cfg, guest.token, guest.lang);
   const infoLink = infoLink_(cfg, guest.lang);
-  const name = guest.name || t.guest;
+  const name = guest.firstName || t.guest;
   const answerLabel = t.answers[answerKey];
   const message = t.answerMessages[answerKey];
   // Question columns are labelled by their header without the prefix ("Q_Étkezés" → "Étkezés"),

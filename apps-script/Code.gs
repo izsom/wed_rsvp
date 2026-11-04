@@ -11,7 +11,8 @@ const SHEETS = { GUESTS: 'Vendégek', CONFIG: 'Beállítások', LOG: 'Napló' };
 
 const COL = {
   TOKEN: 'Token',
-  NAME: 'Név',
+  LAST_NAME: 'Vezetéknév',
+  FIRST_NAME: 'Keresztnév', // greetings use only this ("Kedves Sári!")
   EMAIL: 'Email',
   STD_SENT: 'STD_Kiküldve',
   ANSWER: 'Válasz',
@@ -23,7 +24,7 @@ const COL = {
 };
 
 const GUEST_HEADERS = [
-  COL.TOKEN, COL.NAME, COL.EMAIL, COL.STD_SENT,
+  COL.TOKEN, COL.LAST_NAME, COL.FIRST_NAME, COL.EMAIL, COL.STD_SENT,
   COL.ANSWER, COL.COMMENT, COL.ANSWERED_AT, COL.CONFIRM_SENT,
 ];
 
@@ -51,7 +52,7 @@ function doGet(e) {
   const cfg = getConfig_();
   return json_({
     ok: true,
-    name: guest.name,
+    name: guest.firstName,
     answer: answerKey_(guest.answer),
     comment: guest.comment,
     questions: guest.questions,
@@ -86,21 +87,24 @@ function doPost(e) {
   const comment = cleanInput_(data.comment);
   const posted = data.questions && typeof data.questions === 'object' ? data.questions : {};
 
+  // Concurrent submissions queue here. If the wait is too long, the page asks the guest to resend.
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  if (!lock.tryLock(15000)) {
+    log_('busy', token, '');
+    return json_({ ok: false, error: 'busy' });
+  }
   let guest;
   try {
     guest = findGuest_(token);
     if (!guest) return json_({ ok: false, error: 'unknown_token' });
-    guest.set(COL.ANSWER, answer);
-    guest.set(COL.COMMENT, comment);
+    const updates = { [COL.ANSWER]: answer, [COL.COMMENT]: comment, [COL.ANSWERED_AT]: new Date() };
     Object.keys(guest.questions)
       .filter((col) => Object.prototype.hasOwnProperty.call(posted, col))
       .forEach((col) => {
         guest.questions[col] = cleanInput_(posted[col]);
-        guest.set(col, guest.questions[col]);
+        updates[col] = guest.questions[col];
       });
-    guest.set(COL.ANSWERED_AT, new Date());
+    guest.setMany(updates); // one write instead of one per cell keeps the lock short
     SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
@@ -159,10 +163,14 @@ function guestFromRow_(sheet, idx, values, i) {
   Object.keys(idx)
     .filter((h) => h.startsWith(QUESTION_PREFIX))
     .forEach((h) => { questions[h] = String(row[idx[h]]); });
+  const lastName = String(row[idx[COL.LAST_NAME]]).trim();
+  const firstName = String(row[idx[COL.FIRST_NAME]]).trim();
   return {
     row: rowNumber,
     token: String(row[idx[COL.TOKEN]]).trim(),
-    name: String(row[idx[COL.NAME]]).trim(),
+    firstName,
+    // Full name (Hungarian order) for status messages and logs; guest-facing texts use firstName.
+    name: [lastName, firstName].filter(Boolean).join(' '),
     email: String(row[idx[COL.EMAIL]]).trim(),
     stdSent: row[idx[COL.STD_SENT]],
     answer: String(row[idx[COL.ANSWER]]).trim(),
@@ -171,6 +179,19 @@ function guestFromRow_(sheet, idx, values, i) {
     questions,
     set(col, value) {
       sheet.getRange(rowNumber, idx[col] + 1).setValue(value);
+    },
+    /**
+     * Writes several cells of this row ({header: value}) in a single call. The cells in between are
+     * rewritten with the values just read (formulas are kept), so call it inside the script lock.
+     */
+    setMany(updates) {
+      const cols = Object.keys(updates).map((h) => idx[h]);
+      const first = Math.min(...cols);
+      const range = sheet.getRange(rowNumber, first + 1, 1, Math.max(...cols) - first + 1);
+      const formulas = range.getFormulas()[0];
+      const out = row.slice(first, first + formulas.length).map((v, k) => formulas[k] || v);
+      Object.keys(updates).forEach((h) => { out[idx[h] - first] = updates[h]; });
+      range.setValues([out]);
     },
   };
 }

@@ -23,7 +23,7 @@ Sheet ──Apps Script── sendSaveTheDates() ──► Gmail ──► guest
 1. In the Apps Script editor, replace the contents of `Code`, `Mailer`, `Setup`, `Confirmation` and `SaveTheDate` with the files from `apps-script/`, and create the HTML files `SaveTheDate_EN` and `Confirmation_EN` from the files of the same name.
 2. **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy.** Saving alone does not update the live Web App.
 3. In **Beállítások**, add a row with key `EVENT_LOCATION` and the venue name + address as its value (shown in the emails, the calendar entry and on the RSVP page). Update `EVENT_TITLE`, `EVENT_DESCRIPTION` and `SENDER_NAME` for the wedding if they still have the old texts.
-4. In **Vendégek**, add a column header for each question you want, e.g. `Q_Kísérők`, `Q_Étkezés` and `Q_Allergia` for the example fields. See [RSVP questions](#rsvp-questions). Optional: give row 1 of each tab the green header look of new Sheets (select the row → fill colour `#3d5e45`, white bold text).
+4. In **Vendégek**, add a column header for each question you want, e.g. `Q_Kísérők`, `Q_Étkezés` and `Q_Allergia` for the example fields. See [RSVP questions](#rsvp-questions). Replace the `Név` column with two columns, `Vezetéknév` (surname) and `Keresztnév` (first name); the emails and the page greet guests by first name only. Optional: give row 1 of each tab the green header look of new Sheets (select the row → fill colour `#3d5e45`, white bold text).
 5. Adjust the questions in `docs/index.html` and fill in `docs/info.html`. See [Info page](#info-page).
 6. If you change the questions, update the privacy note at the bottom of `docs/index.html` to match (see [Limits & notes](#limits--notes)).
 7. Push to `main`, then repeat the end-to-end test ([step 4](#4-test-end-to-end)).
@@ -33,7 +33,7 @@ Sheet ──Apps Script── sendSaveTheDates() ──► Gmail ──► guest
 | What | Where |
 |---|---|
 | Wedding title, date, venue, deadline, sender, limits | **Beállítások** tab in the Sheet |
-| Guests | **Vendégek** tab (`Név`, `Email`, then generate tokens) |
+| Guests | **Vendégek** tab (`Vezetéknév`, `Keresztnév`, `Email`, then generate tokens; greetings use only `Keresztnév`) |
 | RSVP questions | `Q_…` columns in **Vendégek** + fields in `docs/index.html` |
 | Info page (program, venue, FAQ, news) | `docs/info.html` (English: `docs/en/info.html`) |
 | Email texts | `apps-script/SaveTheDate.html`, `apps-script/Confirmation.html` (English: `*_EN.html`), `TEXTS` in `apps-script/Mailer.gs` (subjects, plain text, answer messages, English question labels) |
@@ -54,7 +54,7 @@ Changes in the Sheet take effect immediately. Changes in `docs/` go live a minut
    - **Project Settings → Show "appsscript.json"**, then replace its contents with `apps-script/appsscript.json`.
 3. Reload the Sheet → a new **RSVP** menu appears. Run **RSVP → 1. Munkalapok létrehozása** and grant the permissions (Google shows an "unverified app" warning for your own script: *Advanced → Go to … (unsafe)* – that's expected).
 4. Fill in the **Beállítások** tab (title, start date + time, venue, description, deadline, sender name …). Leave `RSVP_BASE_URL` for step 3.
-5. Enter guests in **Vendégek** (`Név`, `Email`), then **RSVP → 2. Tokenek generálása**.
+5. Enter guests in **Vendégek** (`Vezetéknév`, `Keresztnév`, `Email`), then **RSVP → 2. Tokenek generálása**.
 6. Decide which extra questions to ask. The new sheet already has the example columns `Q_Kísérők`, `Q_Étkezés` and `Q_Allergia`. Rename, delete or add `Q_…` columns to match the fields you'll put in `docs/index.html` ([RSVP questions](#rsvp-questions)).
 
 ### 2. Deploy the Web App

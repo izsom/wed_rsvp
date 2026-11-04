@@ -33,7 +33,7 @@ function setupSheets() {
     // Example question columns, matching the example fields in docs/index.html.
     const headers = GUEST_HEADERS.concat([COL.LANG, PLUS_ONES_COL, `${QUESTION_PREFIX}Étkezés`, `${QUESTION_PREFIX}Allergia`]);
     styleHeader_(sheet.getRange(1, 1, 1, headers.length).setValues([headers]));
-    sheet.getRange(2, 2, 1, 2).setValues([['Teszt Elek', Session.getEffectiveUser().getEmail()]]);
+    sheet.getRange(2, 2, 1, 3).setValues([['Teszt', 'Elek', Session.getEffectiveUser().getEmail()]]);
     sheet.setFrozenRows(1);
     const answerCol = GUEST_HEADERS.indexOf(COL.ANSWER) + 1;
     sheet.getRange(2, answerCol, sheet.getMaxRows() - 1, 1).setDataValidation(
